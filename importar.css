@@ -1,0 +1,68 @@
+/* Importador local */
+.imp-root{--imp-line:var(--border,#d8e2ed);--imp-sky:#edf5ff;--imp-soft:#f6f9fd;--imp-good:#00675f;color:var(--ink,#102b56);line-height:1.5;min-width:0;overflow-wrap:anywhere}
+.imp-root .panel{padding:clamp(18px,2vw,30px);margin:0;min-width:0;overflow:visible}
+.imp-root h2,.imp-root h3{margin:0;font-size:19px;line-height:1.3;color:var(--ink,#102b56);letter-spacing:-.3px}
+.imp-root h3{margin:22px 0 14px;font-size:16px}
+.imp-root p,.imp-root small{font-size:14px;color:var(--muted,#445d78);margin:8px 0 14px}
+.imp-root button,.imp-root summary,.imp-root label,.imp-root select{cursor:pointer}
+.imp-root :disabled{cursor:not-allowed}
+.imp-root .btn:disabled{opacity:.6}
+.imp-root .btn{white-space:normal}
+.imp-root input[type="checkbox"],.imp-root input[type="radio"]{width:18px;height:18px;flex:0 0 18px;accent-color:var(--blue,#1455c9);min-height:0;margin:1px 0 0;cursor:pointer}
+.imp-root :is(select,input,button,summary):focus-visible{outline:3px solid #4065bb;outline-offset:2px}
+.imp-loader{display:grid;grid-template-columns:minmax(0,1.16fr) minmax(0,1fr);gap:20px;align-items:stretch}
+.imp-root .imp-drop{display:flex;align-items:center;justify-content:center;text-align:center;flex-direction:column;border:2px dashed #9bb9e8;background:linear-gradient(170deg,#fff 45%,#f3f7ff);transition:background .15s,border-color .15s}
+.imp-drop.over{background:#e4f6f1;border-color:var(--teal,#008376)}
+.imp-symbol{display:grid;place-items:center;width:68px;height:68px;border-radius:22px;color:var(--blue,#0f4fb8);background:var(--imp-sky);margin-bottom:20px}
+.imp-symbol svg{width:34px;height:34px}
+.imp-drop h2{font-size:clamp(18px,1.6vw,23px)}
+.imp-drop .btn{margin:8px 0}
+.imp-drop small{font-size:13px;max-width:360px;margin:12px auto 0}
+.imp-drop input[hidden]{display:none!important}
+.imp-buttons,.imp-head{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.imp-head{justify-content:space-between}
+.imp-help .imp-buttons{margin:18px 0 12px}
+.imp-root details{margin:12px 0 0}
+.imp-root summary{color:var(--blue,#1552bd);font-weight:600;font-size:14px;padding:7px 0}
+.imp-privacy,.imp-info{display:flex;align-items:flex-start;gap:12px;color:var(--imp-good);background:#eef9f6;padding:15px;border-radius:11px;margin-top:18px;font-size:13px}
+.imp-privacy b{font-size:14px}
+.imp-privacy svg{width:22px;height:22px;flex-shrink:0}
+.imp-status:not(:empty){padding:16px;margin-top:16px;color:var(--blue,#1552bd);font-size:14px;font-weight:bold;background:var(--imp-sky);border-radius:10px}
+.imp-review{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;scroll-margin-top:110px}
+.imp-review:not(:empty){margin-top:20px}
+.imp-review>.btn{justify-self:start}
+.imp-list{max-height:248px;overflow:auto;border:1px solid var(--imp-line);border-radius:10px}
+.imp-list .imp-entry{display:flex;gap:12px;align-items:center;padding:0 12px}
+.imp-list .imp-entry+.imp-entry{border-top:1px solid var(--imp-line)}
+.imp-list .active{background:var(--imp-sky)}
+.imp-list button{font:inherit;font-size:14px;border:none;background:transparent;color:var(--ink,#102b56);text-align:left;padding:12px 2px;min-width:0}
+.imp-list button[data-open]{display:flex;flex:1;justify-content:space-between;flex-wrap:wrap;align-items:center;gap:6px;overflow-wrap:anywhere}
+.imp-list button[data-open] span{font-size:13px;color:var(--muted,#445d78)}
+.imp-list .active button[data-open],.imp-list button[data-open]:hover{color:var(--blue,#1552bd)}
+.imp-list .imp-rm{display:grid;place-items:center;width:36px;flex:0 0 36px;font-size:22px;color:var(--muted,#445d78);line-height:1}
+.imp-list .imp-rm:hover{color:#a22417;background:#fff1ed}
+.imp-grid,.imp-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.imp-grid{margin-top:10px}
+.imp-grid label,.imp-grid>div{display:flex;gap:5px;flex-direction:column;color:var(--muted,#445d78);font-size:13px;font-weight:600;min-width:0}
+.imp-grid>div p{padding:10px 0;margin:0;font-weight:400}
+.imp-grid :is(select,input){display:block;width:100%;max-width:100%;font:inherit;font-weight:400;font-size:14px;color:var(--ink,#102b56);min-height:42px;border:1px solid var(--imp-line);background:white;border-radius:8px;padding:8px 10px}
+.imp-table{margin-top:16px;max-width:100%;overflow:auto}
+.imp-table table{border-collapse:collapse;width:100%;text-align:left;font-size:13px}
+.imp-table th,.imp-table td{padding:11px 12px;font-size:13px;border-bottom:1px solid var(--imp-line);text-align:left;white-space:nowrap}
+.imp-table th{color:var(--muted,#445d78);background:var(--imp-soft);font-weight:bold}
+.imp-table :is(td,th):last-child{text-align:right;font-variant-numeric:tabular-nums}
+.imp-table caption{text-align:left;padding:0 0 8px;color:var(--muted,#445d78);font-size:13px}
+.imp-metrics{display:grid;grid-template-columns:1fr 1fr 1fr 1.5fr;gap:12px;margin:18px 0;background:var(--imp-soft);border-radius:12px;padding:16px}
+.imp-metrics>div{color:var(--muted,#445d78);font-size:13px}
+.imp-metrics b{display:block;font-size:clamp(15px,1.3vw,20px);letter-spacing:-.4px;color:var(--ink,#102b56)}
+.imp-options label,.imp-ack{display:flex;gap:10px;font-size:14px;align-items:flex-start;line-height:1.4}
+.imp-options label{border:1px solid var(--imp-line);padding:14px;border-radius:10px;color:var(--muted,#445d78);font-size:13px}
+.imp-options label:has(input:checked){background:var(--imp-sky);border-color:#86a8df}
+.imp-options b{display:block;color:var(--ink,#102b56);font-size:14px;margin-bottom:4px}
+.imp-ack{margin:16px 0}
+.imp-root .imp-alert{padding:12px 16px;border-radius:10px;background:#fff5e3;color:#81440d;margin:14px 0;font-size:14px}
+.imp-root .imp-info{color:var(--imp-good);font-size:14px}
+@media(max-width:1160px){.imp-grid,.imp-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.imp-options{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:850px){.imp-loader{grid-template-columns:minmax(0,1fr)}.imp-root .imp-drop{padding:24px 16px}}
+@media(max-width:600px){.imp-grid{grid-template-columns:minmax(0,1fr)}.imp-root .panel{padding:15px}.imp-root .imp-drop{padding:24px 14px}.imp-list .imp-entry{padding:0 8px;gap:7px}.imp-metrics>div:last-child{grid-column:1/-1}.imp-confirm .btn{width:100%}.imp-grid :is(select,input){font-size:16px}}
+@media(prefers-reduced-motion:reduce){.imp-root .imp-drop{transition:none}}
