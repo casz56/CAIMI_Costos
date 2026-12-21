@@ -1,4 +1,4 @@
-/* Carga local de costos. Las filas de trabajo no se escriben en almacenamiento. */
+/* La selección es provisional. Solo ctx.commit guarda la base tras la confirmación. */
 (()=>{
 'use strict';
 const fields={
@@ -63,11 +63,16 @@ function period(candidate,isFile=false,yr=''){
   candidate=d?d.y+'-'+d.m:'';
  }
  const v=norm(candidate).replace(/\bfebrere\b/g,'febrero').replace(/\bsetiembre\b/g,'septiembre').replace(/\bde\b/g,'').replace(/  +/g,' ');
+ // Nunca asignar a un solo mes un nombre que describe varios cortes.
+ const t=v.split(' '), named=names.filter(m=>t.includes(m)||t.includes(m.slice(0,3)));
+ const dated=t.filter(part=>/^(?:19|20)\d{2}(?:(?:0[1-9]|1[0-2])(?:\d{2})?)?$/.test(part));
+ const range=isFile&&!named.length&&t.filter(x=>/^(0?[1-9]|1[0-2])$/.test(x)).length>1;
+ if(range||named.length>1||dated.length>1||dated.length&&yr&&dated[0].slice(0,4)!==clean(yr))return '';
  const ymd=v.match(/^((?:19|20)\d{2})(0[1-9]|1[0-2])(\d{2})$/);
  if(ymd)return +ymd[3]>0&&+ymd[3]<=new Date(+ymd[1],+ymd[2],0).getDate()?ymd[1]+'-'+ymd[2]:'';
  const compact=v.match(/\b((?:19|20)\d{2})(0[1-9]|1[0-2])\b/);
  if(compact)return compact[1]+'-'+compact[2];
- const t=v.split(' '),idx=t.findIndex(s=>/^(19|20)\d{2}$/.test(s)),year=idx>=0?t[idx]:clean(yr);
+ const idx=t.findIndex(s=>/^(19|20)\d{2}$/.test(s)),year=idx>=0?t[idx]:clean(yr);
  if(!/^(19|20)\d{2}$/.test(year)||idx>=0&&yr&&year!==clean(yr))return '';
  let month=names.findIndex(m=>t.includes(m)||t.includes(m.slice(0,3)))+1;
  if(!month){
@@ -133,7 +138,8 @@ function makeSheet(file,sheet,data,selected){
  }
  const stem=file.replace(/\.[^.]+$/,'');
  const annualFlag=annual.test(norm(stem))||annual.test(norm(sheet));
- const fileYear=norm(stem).match(/\b(?:19|20)\d{2}\b/)?.[0];
+ const fileYears=[...new Set(norm(stem).match(/\b(?:19|20)\d{2}\b/g))];
+ const fileYear=fileYears.length===1?fileYears[0]:'';
  const sheetMonth=period(sheet,true,fileYear||''),ym=sheetMonth||period(sheet,true)||period(stem,true);
  return {file,sheet,labels:used,rows,map,format,ym,header:header+1,mode:'auto',omitted:omitted.filter(Boolean).length,annual:annualFlag&&(!sheetMonth&&map.month==null||annual.test(norm(sheet))||/\b(acumulados?|anual|ytd)\b/.test(norm(stem))),error:'',enabled:selected};
 }
@@ -250,13 +256,39 @@ function template(format){
 }
 const opts=(a,v)=>a.map(([k,t])=>'<option value="'+esc(k)+'"'+(String(k)===String(v)?' selected':'')+'>'+esc(t)+'</option>').join('');
 const caption=item=>esc(item.file)+(item.sheet?' · '+esc(item.sheet):'');
+const describeMonth=m=>names[Number(m.slice(5))-1].slice(0,3)+' '+m.slice(0,4);
+const countMonths=n=>number(n)+(n===1?' mes':' meses');
+const countRows=n=>number(n)+(n===1?' fila':' filas');
+function monthly(rows){
+ const index=new Map();
+ let cents=0;
+ for(const r of rows){
+  const value=Math.round(r.amount*100);
+  if(!index.has(r.month))index.set(r.month,{count:0,cents:0,centers:new Set()});
+  const m=index.get(r.month);
+  m.centers.add(norm(r.code||r.name));
+  m.count++;m.cents+=value;cents+=value;
+ }
+ return {index,cents,months:[...index.keys()].sort(),count:rows.length};
+}
+function coverage(current,icon){
+ const ms=current.months;
+ const label=ms.length===0?'Sin registros':ms.length===1?describeMonth(ms[0]):describeMonth(ms[0])+' – '+describeMonth(ms.at(-1));
+ return '<section class="panel imp-current"><div class="imp-head">'+
+  '<h2>'+icon('calendar-days')+' Base activa</h2><span>'+countMonths(ms.length)+' · '+label+'</span></div>'+
+  '<p>Cargue solo los meses nuevos. Los períodos que ya figuran en la base se conservan, salvo que elija corregirlos o reemplazar la base.</p>'+
+  (ms.length?'<details><summary>Ver meses disponibles</summary><div class="imp-months">'+ms.map(m=>'<span>'+describeMonth(m)+'</span>').join('')+'</div></details>':'')+
+  '</section>';
+}
 function render(container,ctx){
  const items=[];
- let loading=false,selection=0,operation='replace',batchId=0,approved=null;
+ const currentBase=monthly(ctx.rows),selectedMonths=new Set();
+ let loading=false,saving=false,selection=0,operation='append',batchId=0,approved=null;
  const icon=n=>ctx.icon(n);
  container.innerHTML='<div class="imp-root"></div>';
  const root=container.querySelector('.imp-root'),find=s=>root.querySelector(s);
  root.innerHTML=[
+  coverage(currentBase,icon),
   '<div class="imp-loader"><section class="panel imp-drop" aria-label="Seleccionar archivos locales">',
   '<div class="imp-symbol">'+icon('file-spreadsheet')+'</div>',
   '<h2>Arrastre sus archivos aquí</h2><p>Excel (.xlsx, .xls) y planos (.csv, .txt, .tsv)</p>',
@@ -269,7 +301,7 @@ function render(container,ctx){
   '<details><summary>Ver columnas y formatos</summary><p>Se necesitan el mes, el centro y el valor en pesos. También se admite una columna por componente del costo. El mes se puede indicar en cada fila, en el nombre del archivo u hoja, o durante la revisión.</p>',
   '<p>Use AAAA-MM, fechas de Excel o mes y año separados. En planos se reconocen punto y coma, coma, barra vertical o tabulación. Se admiten importes negativos. Registre las unidades producidas una sola vez por mes, sede, centro y servicio.</p>',
   '<p>Use etiquetas de costos. No incluya totales, subtotales ni acumulados en las filas mensuales. En Excel guarde los resultados de las fórmulas antes de cargar el archivo.</p></details>',
-  '<div class="imp-privacy">'+icon('shield-check')+'<span><b>Procesamiento local</b><br>Los archivos quedan en este navegador durante la revisión. Se omiten columnas de terceros identificadas. Evite datos personales en los campos de centro, cuenta o servicio.</span></div></section></div>',
+  '<div class="imp-privacy">'+icon('shield-check')+'<span><b>Se guarda en este perfil del navegador</b><br>Al confirmar se guardan los registros agrupados. Los archivos se leen en su dispositivo. Evite cargar datos personales o reservados.</span></div></section></div>',
   '<div class="imp-status" role="status"></div><div class="imp-review"></div>'
  ].join('');
  const input=find('input[type=file]'),drop=find('.imp-drop'),review=find('.imp-review'),status=find('.imp-status');
@@ -289,8 +321,9 @@ function render(container,ctx){
  }
  const recalc=item=>{if(!item.error&&!item.annual)item.result=analyze(item,ctx.siteFor)};
  async function load(files){
-  if(!files.length||loading)return;
+  if(!files.length||loading||saving)return;
   const currentId=++batchId;
+  selectedMonths.clear();operation='append';
   loading=true;approved=null;
   review.innerHTML='<button class="btn" data-imp="cancel">Cancelar lectura</button>';
   find('[data-imp="browse"]').disabled=true;
@@ -314,18 +347,21 @@ function render(container,ctx){
   if(review.offsetHeight)review.scrollIntoView({block:'start'});
  }
  function summary(){
-  const active=items.filter(s=>s.enabled),months=new Set(),known=new Set(ctx.rows.map(r=>r.month)),fingerprints=new Set();
+  const active=items.filter(s=>s.enabled),known=currentBase.index,fingerprints=new Set();
   const totals=new Set(),details=new Set(),production=new Set();
   let repeatedUnits=false;
-  let accepted=0,rejected=0,negative=0,repeated=0,cents=0,overlap=false,invalid=false;
-  const rows=[];
+  let accepted=0,rejected=0,negative=0,repeated=0,overlap=false,invalid=false;
+  const rows=[],all=[];
+  const affects=month=>operation==='replace'||(operation==='append'?!known.has(month):known.has(month)&&selectedMonths.has(month));
   for(const item of active){
    const a=item.result;
    if(a.reason)invalid=true;
-   accepted+=a.accepted;rejected+=a.rejected;negative+=a.negative||0;repeated+=a.repeated||0;cents+=a.cents||0;
+   accepted+=a.accepted;rejected+=a.rejected;negative+=a.negative||0;repeated+=a.repeated||0;
    const keys=new Set();
    for(const r of a.rows){
-    months.add(r.month);const k=idxKey(r);
+    all.push(r);
+    if(!affects(r.month))continue;
+    const k=idxKey(r);
     const key=JSON.stringify([r.month,r.code,r.site,r.service]);
     if(r.units){if(production.has(key))repeatedUnits=true;production.add(key)}
     if(r.category==='Sin desagregar')totals.add(key);else details.add(key);
@@ -334,15 +370,57 @@ function render(container,ctx){
    }
    keys.forEach(k=>fingerprints.add(k));
   }
-  const existing=[...months].filter(m=>known.has(m));
+  const input=monthly(all);
+  const months=input.months.filter(affects),existing=input.months.filter(m=>known.has(m));
+  const skipped=input.months.filter(m=>!affects(m));
+  const removed=operation==='replace'?currentBase.months.filter(m=>!input.index.has(m)):[];
+  const periods=[...input.months,...removed].sort();
+  const reduced=[];
+  let projected=currentBase.cents,projectedCount=currentBase.count;
+  for(const id of periods){
+   if(!affects(id))continue;
+   const old=known.get(id),next=input.index.get(id);
+   projected+=(next?.cents||0)-(old?.cents||0);
+   projectedCount+=(next?.count||0)-(old?.count||0);
+   if(old&&next){
+    const missing=[...old.centers].filter(c=>!next.centers.has(c)).length;
+    if(missing)reduced.push(id+' · Centros de costo '+number(old.centers.size)+' → '+number(next.centers.size)+' ('+number(missing)+(missing===1?' ausente)':' ausentes)'));
+   }
+  }
   const reason=invalid?'Hay hojas con errores. Corríjalas o quite su selección.':
-   !rows.length?'Seleccione al menos una hoja válida.':
+   !all.length?'Seleccione al menos una hoja válida.':
+   operation==='append'&&!months.length?'Todos los meses de la selección ya están en la base. Para sustituir alguno, elija Corregir meses.':
+   operation==='update'&&!existing.length?'Ningún mes de la selección está en la base. Elija Agregar meses nuevos.':
+   operation==='update'&&!months.length?'Marque los meses completos que desea corregir en la tabla.':
    overlap?'Hay meses, centros, conceptos y cuentas repetidos entre archivos. Desmarque la copia o consolide las filas en una sola hoja.':
    repeatedUnits?'Las unidades producidas se repiten en varias hojas. Indique el volumen una sola vez por mes, sede, centro y servicio.':
    [...totals].some(k=>details.has(k))?'Se detectó una hoja de totales y otra de detalle para el mismo período y servicio. Cargue una sola fuente.':
-   !Number.isSafeInteger(cents)?'El total supera el rango numérico.':
-   operation==='append'&&existing.length?'Los meses '+existing.join(', ')+' ya existen. Actualícelos completos o cargue solo meses nuevos.':'';
-  return {rows,months,existing,reason,accepted,rejected,negative,repeated,cents,active};
+   !Number.isSafeInteger(projected)||!Number.isSafeInteger(input.cents)?'El total supera el rango numérico.':'';
+  return {rows,months,input,periods,reduced,removed,skipped,projected,projectedCount,reason,accepted,rejected,negative,repeated,active};
+ }
+ function changes(s){
+  if(!s.input.months.length)return '';
+  const altered=new Set(s.months),selectable=operation==='update';
+  const value=m=>m?'<strong>'+money(m.cents/100)+'</strong><small>'+countRows(m.count)+' · '+number(m.centers.size)+(m.centers.size===1?' centro':' centros')+'</small>':'—';
+  const rows=s.periods.map(id=>{
+   const old=currentBase.index.get(id),next=s.input.index.get(id),used=altered.has(id);
+   const action=!next?'Se retira':!used?'Se omite':old?'Se sustituye':'Se agrega';
+   const month=selectable&&old?'<label><input type="checkbox" data-month="'+id+'" '+(used?'checked':'')+'><span>'+id+'</span></label>':id;
+   const status=!next||used&&old?'warn':used?'new':'skip';
+   return '<tr><th scope="row">'+month+'</th><td><span class="imp-action '+status+'">'+action+'</span></td><td data-label="Base actual">'+value(old)+'</td><td data-label="Selección">'+value(next)+'</td><td data-label="Al guardar">'+value(used||!next?next:old)+'</td></tr>';
+  }).join('');
+  const note=operation==='append'?'Se incorporan solo los meses que aún no están en la base.':
+   selectable?'Marque cada mes que desea sustituir. Se reemplazarán todas sus sedes y centros. Los meses nuevos se omiten en esta operación.':
+   'Esta opción sustituye toda la base por los datos seleccionados. Los meses que no aparezcan en la carga se retirarán.';
+  return '<h3>Revisión por mes</h3><p class="'+(operation==='append'?'imp-info':'imp-alert')+'">'+note+'</p>'+
+   '<div class="imp-table imp-plan" tabindex="0" role="region" aria-label="Comparación mensual"><table>'+
+   '<caption>Importes en COP y filas agrupadas por mes</caption><thead><tr><th>Mes</th><th>Acción</th><th>Base actual</th><th>Selección</th><th>Al guardar</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+   (s.skipped.length?'<p><b>Meses omitidos</b> · '+s.skipped.join(', ')+'.</p>':'')+
+   (s.removed.length?'<p class="imp-alert"><b>Meses que se retirarán</b> · '+s.removed.join(', ')+'.</p>':'')+
+   (s.reduced.length?'<p class="imp-alert"><b>Revisar cobertura.</b> Faltan centros de la base actual. Verifique que tenga el mes completo y que el archivo no sea una exportación filtrada.<br>'+s.reduced.join('<br>')+'</p>':'')+
+   (!s.reason?'<div class="imp-projection"><div>Base actual<b>'+money(currentBase.cents/100)+'</b>'+countRows(currentBase.count)+'</div>'+
+   '<div>Variación neta<b>'+money((s.projected-currentBase.cents)/100)+'</b>'+countMonths(s.months.length)+' en la carga aplicada</div>'+
+   '<div>Total al guardar<b data-result>'+money(s.projected/100)+'</b>'+countRows(s.projectedCount)+'</div></div>':'');
  }
  function itemStatus(item){
   const a=item.result;
@@ -367,6 +445,7 @@ function render(container,ctx){
   const current=items[selection],s=summary(),ignored=items.filter(item=>item.error||item.annual).length;
   const checked=find('.imp-columns')?.open;
   const prevScroll=find('.imp-list')?.scrollTop;
+  const oldPlan=find('.imp-plan'),planTop=oldPlan?.scrollTop,planLeft=oldPlan?.scrollLeft;
   const alert=s.reason?'<p class="imp-alert" role="alert">'+esc(s.reason)+'</p>':'';
   review.innerHTML=[
    '<section class="panel imp-sources"><div class="imp-head"><h2>Revisar archivos y hojas</h2><button class="btn" data-imp="cancel">Cancelar carga</button></div>',
@@ -375,42 +454,71 @@ function render(container,ctx){
     '<button data-open="'+i+'" aria-pressed="'+(i===selection)+'"><strong>'+caption(item)+'</strong><span>'+itemStatus(item)+'</span></button><button class="imp-rm" data-remove="'+i+'" aria-label="Quitar '+caption(item)+'">×</button></div>').join('')+'</div>',
    '<h3>'+caption(current)+'</h3>',preview(current),'</section>',
    '<section class="panel imp-confirm"><h2>Aplicar al BI de costos</h2>',
-   '<div class="imp-metrics">'+[['Filas válidas',number(s.accepted)],['Meses',s.months.size],['Ajustes negativos',number(s.negative)],['Total neto en COP',money(s.cents/100)]].map(([name,value])=>'<div>'+name+'<b>'+value+'</b></div>').join('')+'</div>',
-   '<div class="imp-options">'+[
-     ['replace','Reemplazar la base','Usar solo las hojas seleccionadas.'],
-     ['append','Agregar nuevos meses','Conservar la base sin repetir períodos.'],
-     ['update','Actualizar meses completos','Sustituir todo el detalle de los meses incluidos.']
+   '<p>Resumen de las hojas seleccionadas antes de excluir períodos.</p>',
+   '<div class="imp-metrics">'+[['Filas válidas',number(s.accepted)],['Meses',s.input.months.length],['Ajustes negativos',number(s.negative)],['Total de la selección en COP',money(s.input.cents/100)]].map(([name,value])=>'<div>'+name+'<b>'+value+'</b></div>').join('')+'</div>',
+   '<div class="imp-options" role="radiogroup" aria-label="Operación mensual">'+[
+     ['append','Agregar meses nuevos','Omitir los meses ya cargados y conservar el histórico.'],
+     ['update','Corregir meses','Elegir períodos existentes y sustituir su detalle completo.'],
+     ['replace','Reemplazar toda la base','Solo para iniciar otra serie con los archivos seleccionados.']
     ].map(([k,label,note])=>'<label><input type="radio" name="imp-op" value="'+k+'"'+(operation===k?' checked':'')+'><span><b>'+label+'</b>'+note+'</span></label>').join('')+'</div>',
+   changes(s),
    alert,
-   s.repeated?'<p class="imp-info">'+number(s.repeated)+' coincidencias en los campos importados. Pueden ser movimientos legítimos con los mismos atributos. Verifique el origen. Se conservarán todas las filas válidas al agrupar.</p>':'',
+   s.repeated?'<p class="imp-info">'+number(s.repeated)+(s.repeated===1?' coincidencia':' coincidencias')+' en los campos de la selección. Verifique que los movimientos sean legítimos. Se conservarán todas las filas válidas de los meses a incorporar.</p>':'',
    s.rejected?'<p class="imp-alert">'+number(s.rejected)+(s.rejected===1?' fila con incidencias quedará':' filas con incidencias quedarán')+' fuera de la carga. Revise los avisos de cada hoja antes de continuar.</p>':'',
    '<p>Los movimientos se agrupan por mes, sede, centro, servicio, tipo, concepto y cuenta. No se modifican los archivos de origen.</p>',
-   '<label class="imp-ack"><input type="checkbox" data-ack '+(s.reason?'disabled':'')+'><span>Revisé los importes y confirmo '+(operation==='append'?'la incorporación de meses nuevos':operation==='update'?'la actualización de los meses seleccionados':'el reemplazo de la base activa')+(s.rejected?' y la exclusión de las filas con errores':'')+'.</span></label>',
-   '<div class="imp-buttons"><button class="btn primary" data-imp="apply" disabled>Cargar al BI de costos '+icon('arrow-right')+'</button></div></section>'
+   operation==='replace'?'<label class="imp-ack imp-alert"><input type="checkbox" data-replace-ack '+(s.reason?'disabled':'')+'><span>Entiendo que reemplazaré todo el histórico de esta base, incluidos los períodos anteriores que no figuran en estos archivos.</span></label>':'',
+   '<label class="imp-ack"><input type="checkbox" data-ack '+(s.reason?'disabled':'')+'><span>Revisé los importes y confirmo '+(operation==='append'?'la incorporación de meses nuevos':operation==='update'?'la sustitución completa de los meses marcados':'el reemplazo de la base activa')+(s.rejected?' y la exclusión de las filas con errores':'')+'.</span></label>',
+   '<div class="imp-buttons"><button class="btn primary" data-imp="apply" disabled>Guardar cambios '+icon('arrow-right')+'</button></div><div class="imp-response" role="status"></div></section>'
   ].join('');
   if(checked&&find('.imp-columns'))find('.imp-columns').open=true;
   if(prevScroll)find('.imp-list').scrollTop=prevScroll;
+  if(oldPlan)find('.imp-plan')?.scrollTo(planLeft,planTop);
   if(!s.reason)approved=s;
  }
  function cancel(){
   batchId++;loading=false;items.length=0;approved=null;selection=0;
+  selectedMonths.clear();operation='append';
   status.textContent='Carga cancelada. La base activa se conserva.';
   find('[data-imp="browse"]').disabled=false;
   redraw();find('[data-imp="browse"]').focus();
  }
- function apply(){
-  if(!approved||!find('[data-ack]')?.checked||loading)return;
+ function confirmed(){
+  return approved&&find('[data-ack]')?.checked&&(operation!=='replace'||find('[data-replace-ack]')?.checked);
+ }
+ async function apply(){
+  if(loading||saving||!confirmed())return;
+  saving=true;
   const {rows,months}=approved;
-  const next=operation==='replace'?rows:operation==='append'?[...ctx.rows,...rows]:[...ctx.rows.filter(r=>!months.has(r.month)),...rows];
+  const changed=new Set(months);
+  const next=operation==='replace'?rows:operation==='append'?[...ctx.rows,...rows]:[...ctx.rows.filter(r=>!changed.has(r.month)),...rows];
   const source=operation==='replace'?'Carga local':'Base con carga local';
-  ctx.commit(next,source);
-  approved=null;items.length=0;review.innerHTML='';status.textContent='Carga aplicada al BI de costos.';
+  const controls=root.querySelectorAll('input:enabled,select:enabled,button:enabled');
+  controls.forEach(el=>el.disabled=true);
+  const notice=find('.imp-response');
+  notice.textContent='Guardando cambios…';
+  notice.classList.remove('imp-alert');
+  let done=false;
+  try{
+   done=await ctx.commit(next,source,{operation,months});
+  }catch{
+   // El controlador informa el motivo. La selección se conserva para volver a intentarlo.
+  }finally{
+   controls.forEach(el=>el.disabled=false);
+   saving=false;
+  }
+  if(!done){
+   notice.classList.add('imp-alert');
+   notice.textContent='No se pudo guardar. La selección sigue disponible. Revise el estado del almacenamiento antes de volver a intentarlo.';
+   return;
+  }
+  approved=null;items.length=0;review.innerHTML='';status.textContent='Cambios guardados en este navegador.';
  }
  root.addEventListener('click',e=>{
+  if(saving)return;
   const btn=e.target.closest('button');if(!btn||btn.disabled)return;
   const d=btn.dataset;
   if(d.open!=null||d.remove!=null){
-   if(d.remove!=null){items.splice(+d.remove,1);if(+d.remove<selection)selection--}
+   if(d.remove!=null){selectedMonths.clear();items.splice(+d.remove,1);if(+d.remove<selection)selection--}
    else selection=+d.open;
    redraw();find('[data-open="'+selection+'"]')?.focus({preventScroll:true});
    return;
@@ -428,11 +536,17 @@ function render(container,ctx){
   }
  });
  root.addEventListener('change',e=>{
+  if(saving)return;
   const el=e.target,d=el.dataset;
   if(el===input){load([...input.files]);input.value='';return}
-  if(d.ack!=null){find('[data-imp="apply"]').disabled=!approved||!el.checked;return}
+  if(d.ack!=null||d.replaceAck!=null){find('[data-imp="apply"]').disabled=!confirmed();return}
   let selector='';
-  if(d.toggle!=null){items[+d.toggle].enabled=el.checked;selector='[data-toggle="'+d.toggle+'"]'}
+  if(!d.month)selectedMonths.clear();
+  if(d.month){
+   if(el.checked)selectedMonths.add(d.month);else selectedMonths.delete(d.month);
+   selector='[data-month="'+d.month+'"]';
+  }
+  else if(d.toggle!=null){items[+d.toggle].enabled=el.checked;selector='[data-toggle="'+d.toggle+'"]'}
   else if(el.name==='imp-op'){operation=el.value;selector='[value="'+operation+'"]'}
   else if(d.choice){
    const item=items[selection],key=d.choice;

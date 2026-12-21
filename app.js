@@ -48,11 +48,87 @@ function resetFilters(all=false){
  state={year:all?'all':years[0],site:'',type:'',cat:'',start:months[0],end:months.at(-1)};
  search='';listPage=0;sortMode='desc';
 }
-function commit(rows,label){
- if(!rows.length)return toast('La base está vacía.');
- data=rows;source=label||'Base local';window.Costeo?.reset();resetFilters(data!==original);dlg.close();
- if(location.hash==='#bi')render();else location.hash='bi';toast(data===original?'Se restauró la serie institucional.':'Base actualizada. Revisa la cobertura en Control de datos.');
+let snapshot=null,saveBusy=false,stale=false,storageIssue='',started=false;
+const storedAt=n=>new Date(n).toLocaleString('es-CO',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+const actionLabels={append:'Meses agregados',update:'Corrección mensual',replace:'Reemplazo completo',undo:'Cambio deshecho'};
+function markStorage(){
+ const status=$('#storageStatus'),src=$('#src');
+ const problem=storageIssue||stale;
+ const badge=saveBusy?'Guardando…':stale?'Hay cambios en otra pestaña':storageIssue?'Guardado no disponible':data===original?'Serie ESE':'Guardado local';
+ src.innerHTML=icon(problem?'triangle-alert':saveBusy?'clock-3':'shield-check')+esc(badge);
+ src.title='Control de datos · '+badge;
+ const details=stale?'La base cambió en otra pestaña. Vuelve a abrir la versión guardada antes de importar para evitar sobrescribir cambios.':storageIssue;
+ if(details){
+  status.hidden=false;
+  status.innerHTML=`<div class="tip warn"><div>${esc(details)}</div><button class="btn" id="reloadDB">Volver a abrir</button></div>`;
+  $('#reloadDB').onclick=()=>location.reload()
+ }else if(page==='cargar'){
+  status.hidden=false;
+  status.innerHTML=`<div class="db-info">${icon('shield-check')}<div><b>${saveBusy?'Guardando los períodos…':'Guardado automático al confirmar'}</b><p>${data===original?'La serie ESE llega a '+date(months.at(-1))+'.':'Último guardado · '+storedAt(snapshot.meta.log[0].stamp)+'.'} La base queda en este perfil del navegador. Usa un equipo de confianza.</p></div><a class="jump" href="#control">Ver historial ${icon('arrow-right')}</a></div>`
+ }else{status.hidden=true;status.replaceChildren()}
 }
+function showError(message){
+ if(dlg.open)dlg.close();
+ openDialog('La base no cambió',`<p>${esc(message)}</p><div class="actions"><button class="btn primary" id="keep">Entendido</button></div>`);
+ $('#keep').onclick=()=>dlg.close()
+}
+async function syncCheck(){
+ if(!snapshot||saveBusy||stale||storageIssue)return;
+ try{
+  const current=snapshot,rev=await CaimiStore.version();
+  if(!saveBusy&&current===snapshot&&rev!==snapshot.meta.rev){stale=true;markStorage()}
+ }catch{}
+}
+function adopt(s){
+ snapshot=s;data=s.rows;source=data===original?srcLabel:s.meta.seed.length?'Serie ESE con cambios locales':'Base importada';
+ window.Costeo?.reset();resetFilters(data!==original);
+}
+async function commit(rows,label,info){
+ if(saveBusy)return false;
+ if(!snapshot||storageIssue||stale){showError(stale?'Otra pestaña guardó cambios. Vuelve a abrir la base antes de continuar.':'Este navegador no permite guardar la base. Habilita el almacenamiento del sitio y vuelve a abrirlo.');return false}
+ saveBusy=true;markStorage();
+ let result;
+ try{
+  result=await CaimiStore.save(snapshot,original,rows,info)
+ }catch(e){
+  if(e.codeName==='conflict')stale=true;
+  const message=stale?'Otra pestaña guardó una versión más reciente. Vuelve a abrir la base antes de confirmar.':
+    e.name==='QuotaExceededError'?'No hay espacio suficiente en este dispositivo. Libera espacio sin borrar los datos del sitio y vuelve a intentarlo.':
+    e.codeName==='collision'?'Hay un conflicto entre los períodos de la base y la operación elegida. Revisa la selección.':
+    e.codeName==='overflow'?'El importe acumulado supera la precisión admitida. Revisa el archivo.':
+    'No se pudo guardar el cambio completo. Revisa los períodos, los importes y el espacio disponible. La versión anterior se conserva.';
+  showError(message);return false
+ }finally{saveBusy=false;markStorage()}
+ adopt(result);dlg.close();
+ if(location.hash==='#bi')navigate();else location.hash='bi';
+ toast(info.operation==='reset'?'Se borraron las cargas locales y se restauró la serie ESE.':info.operation==='undo'?'Se recuperó la base anterior.':'Base guardada en este navegador. '+months.length+' meses disponibles.');
+ return true
+}
+function confirmAction(undo){
+ const last=snapshot.meta.log[0];
+ openDialog(undo?'Deshacer el último cambio':'Restaurar serie institucional',
+  (undo?`<p>Se revertirá «${esc(actionLabels[last.op])}» del ${esc(storedAt(last.stamp))}. El total anterior de la base era <b>${money(last.before/100)}</b>. Se mantienen los demás períodos. Este paso no admite rehacer.</p>`:'<p>Esta acción borrará de este navegador las cargas locales, el historial y la recuperación del último cambio. Volverás a los 33 meses de la serie ESE original. Descarga una copia completa antes de continuar si quieres conservar los cambios.</p>')+
+  '<p class="meta" style="margin-top:12px">Se reiniciarán los escenarios abiertos. Tus archivos de origen no se modifican.</p><div class="actions"><button id="cancel" class="btn">Cancelar</button><button id="confirm" class="btn primary">'+(undo?'Deshacer cambio':'Borrar cargas y restaurar')+'</button></div>');
+ $('#cancel').onclick=()=>dlg.close();$('#cancel').focus();
+ $('#confirm').onclick=()=>{if(saveBusy)return;$('#confirm').disabled=true;commit([],null,{operation:undo?'undo':'reset'})}
+}
+async function init(){
+ $('#export').disabled=true;
+ holder.innerHTML='<div class="panel" role="status">Abriendo la base de costos…</div>';
+ try{
+  if(!window.CaimiStore)throw Error();
+  adopt(await CaimiStore.read(original));
+  CaimiStore.watch(syncCheck);
+ }catch{
+  storageIssue='No fue posible abrir el almacenamiento local. Solo se muestra la serie ESE de referencia. Las cargas quedan bloqueadas para proteger cualquier base guardada. Verifica los permisos de este sitio.';
+  resetFilters()
+ }
+ started=true;navigate();
+ window.addEventListener('focus',syncCheck);
+ window.addEventListener('pageshow',syncCheck);
+ window.addEventListener('beforeunload',e=>{if(saveBusy){e.preventDefault();e.returnValue=''}})
+}
+
 function csv(name,table){
  const cell=v=>{if(typeof v==='number')return String(v).replace('.',',');let s=String(v??'');if(/^\s*[=+@-]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"'};
  const a=document.createElement('a'),url=URL.createObjectURL(new Blob(['\ufeff',table.map(row=>row.map(cell).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8;'}));a.href=url;a.download=name.replace(/\.csv$/i,'')+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),3000)
@@ -209,22 +285,38 @@ function unitsTable(){
 }
 
 function quality(){
- const active=data===original;
- const neg=data.filter(r=>r.amount<0),unsited=data.filter(r=>r.site==='Sin sede'),g=group(data,'month').sort((a,b)=>a.key.localeCompare(b.key));
- const monthly=g.map(({key,rows,value})=>{const a=BASE.control.find(r=>r[0]===key);
-  return [date(key),num(unique(rows,'code').length),num(rows.length),money(value),...(active?[money(a[2]/100),'<span class="pill">'+(a[2]===cents(value)?'Conciliado':'Revisar')+'</span>']:[num(rows.filter(r=>r.amount<0).length),num(rows.filter(r=>r.site==='Sin sede').length)])]});
- let gaps=[];if(months.length){for(let y=+months[0].slice(0,4);y<=+months.at(-1).slice(0,4);y++)for(let m=1;m<=12;m++){let k=y+'-'+String(m).padStart(2,'0');if(k>months[0]&&k<months.at(-1)&&!months.includes(k))gaps.push(date(k))}}
- return `<div class="mainstack">${panel(esc(source),range(months)+' · Base completa, independiente de los filtros',`<div class="tags"><span class="tag">${months.length} meses</span><span class="tag">${num(unique(data,'code').length)} centros</span><span class="tag">${num(data.length)} filas de análisis</span><span class="tag">${money(total(data))} COP</span></div><p class="meta">${active?'Serie mensual de la Fase II. Se excluyen los tres libros acumulados. El personal está agrupado. Los ceros de la matriz original no generan una fila adicional.':'La carga permanece en la memoria de esta pestaña. Exporta la base si deseas volver a usarla. Los datos originales se restauran al recargar.'}</p><div class="fit" style="margin-top:18px"><a href="#cargar" class="btn">${icon('upload')} Cargar archivos</a>${active?'':'<button class="btn" id="restore">Restaurar serie ESE</button>'}<button class="btn" id="saveAll">Descargar base completa</button></div>`)}
+ const active=data===original,logs=snapshot?.meta.log||[],pack=snapshot?.pack||new Map(),last=logs[0];
+ const neg=data.filter(r=>r.amount<0),unsited=data.filter(r=>r.site==='Sin sede'),g=group(data,'month').sort((a,b)=>b.key.localeCompare(a.key));
+ const monthly=g.map(({key,rows,value})=>{
+  const record=pack.get(key),a=BASE.control.find(r=>r[0]===key);
+  const verified=record?record.cents===cents(value):a&&a[2]===cents(value);
+  return [date(key),record?'<span class="pill saved">Local</span>':'Serie ESE',num(unique(rows,'code').length),num(rows.length),money(value),record?esc(storedAt(record.stamp)):'—',verified?(record?'Guardado':'Conciliado'):'Revisar']
+ });
+ const gaps=[];
+ if(months.length)for(let y=+months[0].slice(0,4);y<=+months.at(-1).slice(0,4);y++)for(let m=1;m<=12;m++){const key=y+'-'+String(m).padStart(2,'0');if(key>months[0]&&key<months.at(-1)&&!months.includes(key))gaps.push(date(key))}
+ const calendar=years.map(y=>`<div class="db-year"><b>${esc(y)}</b><div>${LABEL.map((l,i)=>{
+  const month=y+'-'+String(i+1).padStart(2,'0'),ok=months.includes(month),local=pack.has(month);
+  return ok?`<button data-period="${month}" class="db-month ${local?'custom':''}" aria-label="${l} ${y}, ${local?'carga local':'serie ESE'}. Abrir en el BI">${l}</button>`:`<span class="db-month none" title="Sin registro">${l}</span>`
+ }).join('')}</div></div>`).join('');
+ const changed=logs.map(item=>[esc(storedAt(item.stamp)),esc(actionLabels[item.op]),'<details><summary>'+item.months.length+' '+(item.months.length===1?'mes':'meses')+'</summary><div class="db-details">'+item.months.map(date).join(' · ')+'</div></details>',money(item.before/100),money(item.after/100)]);
+ const dbhead=panel(esc(source),range(months)+' · Base completa, independiente de los filtros',`<div class="db-summary"><div><span>Períodos</span><b>${months.length} meses</b></div><div><span>Centros</span><b>${num(unique(data,'code').length)}</b></div><div><span>Registros agrupados</span><b>${num(data.length)}</b></div><div><span>Costo registrado</span><b>${money(total(data))}</b></div></div><div class="fit db-actions"><a href="#cargar" class="btn primary">${icon('upload')} Actualizar meses</a><button class="btn" id="saveAll">${icon('download')} Copia completa CSV</button>${snapshot?.meta.undo?'<button class="btn" id="undo">'+icon('history')+' Deshacer último cambio</button>':''}</div><p class="meta">${active?'La serie publicada excluye los tres libros acumulados. Los ceros de la matriz original no generan una fila adicional.':'Al volver a abrir este sitio, se recupera tu base de este navegador. La copia completa permite trasladar los datos a otro perfil o equipo.'}</p>`,
+  !storageIssue?`<span class="pill">${icon('shield-check')} ${stale?'Actualización pendiente':last?'Último guardado · '+esc(storedAt(last.stamp)):'Serie original'}</span>`:'');
+ return `<div class="mainstack">${dbhead}
+ ${panel('Calendario de costos','Elige un mes para consultarlo en el BI.',calendar,'<div class="db-legend"><span>Serie ESE</span><span>Local</span><span>Sin datos</span></div>')}
  ${gaps.length?tip('Meses intermedios sin registro · '+gaps.slice(0,26).join(', ')+(gaps.length>26?'…':''),true):''}
  ${unsited.length?tip(num(unsited.length)+' registros sin sede con un total de '+money(total(unsited))+'. Revisa la equivalencia del centro antes de asignarlo.',true):''}
+ ${last?panel('Historial de cargas','Últimos 12 cambios confirmados en este navegador · Importes de la base completa en COP.',table(['Fecha','Operación','Períodos','Total anterior','Total guardado'],changed)):''}
  ${active?tip('Los 33 libros mensuales contienen 242 ajustes negativos en origen. En la conciliación se detectaron 102 pares de Consumo y Dispensación con importes coincidentes. Se mantienen en el total hasta que Costos confirme su tratamiento.',true):tip('Se conservan '+num(neg.length)+' registros agrupados con saldo negativo por '+money(total(neg))+'. La verificación del archivo no acredita la asignación institucional de cada centro.')}
- ${panel('Cobertura mensual',active?'Comparación con el control de la Fase II en COP.':'Importes de la carga local en COP. Las filas agrupadas pueden reunir varios movimientos.',table(['Mes','Centros','Filas agrupadas','Total',...(active?['Control ESE','Estado']:['Filas negativas','Sin sede'])],monthly))}</div>`
+ ${panel('Cobertura mensual','Un registro activo por período. Cada mes puede contener movimientos de muchos centros y cuentas.',table(['Mes','Origen','Centros','Filas agrupadas','Total COP','Actualización local','Estado'],monthly))}
+ ${panel('Almacenamiento en este equipo','',`<p>Los datos confirmados se guardan en este perfil del navegador. No se sincronizan entre equipos. Si borras los datos del sitio, cambias de perfil o cierras una sesión privada, podrías perder las cargas locales.</p><p class="meta" style="margin-top:12px">Guarda una copia completa después de cada cierre. Para recuperarla en otro equipo, impórtala desde Cargar archivos y selecciona el reemplazo de base. La copia CSV guarda los movimientos, sin historial ni simulaciones.</p>${active&&!last?'':'<div class="fit db-actions"><button class="btn" id="restore">Restaurar serie ESE</button></div>'}`)}
+ </div>`
 }
+
 function help(){
  return `<div class="mainstack docs5">
- ${panel('De la carga al análisis','',`<ol><li>En <a href="#cargar">Cargar archivos</a> descarga la plantilla o usa un archivo mensual de costos de Índigo. Descomprime los archivos RAR antes de seleccionarlos.</li><li>Verifica período, hoja, columnas, separadores, importes y filas rechazadas. Puedes reemplazar la base o incorporar meses. Evita sumar el acumulado anual con sus movimientos mensuales.</li><li>En <a href="#control">Control de datos</a> revisa la cobertura mensual y los centros sin sede. Exporta la base completa para retomarla en otra sesión.</li><li>Filtra por período, sede, grupo y componente. Abre un centro o una cuenta para examinar su detalle y descargarlo.</li><li>Usa <a href="#distribucion">Distribución</a> para ensayar inductores de reparto y <a href="#costeo">Costeo de servicios</a> para comparar escenarios. Los cálculos de prueba se conservan aparte del registro histórico.</li></ol>`)}
+ ${panel('De la carga al análisis','',`<ol><li>En <a href="#cargar">Cargar archivos</a> descarga la plantilla o usa un archivo mensual de costos de Índigo. Descomprime los archivos RAR antes de seleccionarlos.</li><li>Verifica período, hoja, columnas, separadores, importes y filas rechazadas. Por defecto solo se agregan meses nuevos. Si necesitas corregir uno, selecciona el mes explícitamente y usa su archivo completo. El reemplazo de la base completa requiere confirmación adicional.</li><li>En <a href="#control">Control de datos</a> revisa la cobertura mensual y los centros sin sede. Puedes deshacer la última carga o corrección desde el historial de tu equipo. Conserva una copia completa en CSV antes de borrar los datos del navegador, cambiar de equipo o utilizar otro perfil. Para recuperar esa copia, selecciona solo ese CSV y confirma el reemplazo completo.</li><li>Filtra por período, sede, grupo y componente. Abre un centro o una cuenta para examinar su detalle y descargarlo.</li><li>Usa <a href="#distribucion">Distribución</a> para ensayar inductores de reparto y <a href="#costeo">Costeo de servicios</a> para comparar escenarios. Los cálculos de prueba se conservan aparte del registro histórico.</li></ol>`)}
  ${panel('Lectura de las cifras','',`<p>La serie de referencia se deriva de los archivos agregados costos.csv y control_costos.csv de la Fase II V4. Cubre enero de 2024 a septiembre de 2026. Cada mes se utiliza una vez. Los importes se suman por centavos y se redondean solo al mostrarlos.</p><p>El grupo identifica centros operativos o administrativos. El ámbito corresponde a la clasificación del centro en la fuente y puede incluir agrupaciones administrativas o extramurales. La consulta CAIMI comprende los centros operativos de ese ámbito. El ámbito de siete sedes reúne ${BASE.primary.join(', ')}.</p><p>Los componentes son mano de obra, gastos generales, consumo, activos fijos y dispensación. Se presentan saldos antes del reparto secundario. No se calcula un resultado neto a partir de las facturas de cápita.</p><p>ND indica que falta un registro o una base de comparación válida. Una variación porcentual requiere un valor anterior positivo y el mismo alcance. Los cambios de codificación o del número de centros también afectan la evolución.</p>`)}
- ${panel('Uso local y protección de la información','',`<p>La lectura de libros y archivos planos ocurre en el navegador. Los datos importados y los escenarios se borran al recargar o cerrar la pestaña. Las descargas quedan bajo tu custodia. Usa archivos de costos sin datos personales, clínicos, de terceros ni de cuentas bancarias.</p><p>Para trabajar sin conexión, abre index.html desde una copia extraída del paquete completo. El enlace al tablero gerencial requiere conexión.</p><div class="fit" style="margin-top:16px"><a href="LICENSE-SHEETJS.txt">SheetJS CE</a><a href="LICENCIA-ICONOS.txt">Iconos Lucide</a></div>`)}
+ ${panel('Uso local y protección de la información','',`<p>Al confirmar se guardan los campos de análisis en el perfil del navegador, sin subirlos a GitHub ni al tablero gerencial. El archivo original no se archiva. Los escenarios de simulación siguen siendo temporales. Usa únicamente datos agregados, sin información personal, clínica ni reservada. El almacenamiento no está cifrado por el aplicativo y puede ser accesible desde otras páginas del mismo dominio o por personas que usen tu perfil.</p><p>Usa el mismo enlace y perfil del navegador para recuperar la base al volver. En modo privado, la información puede perderse al cerrar. Para trabajar sin conexión, abre index.html desde una copia extraída del paquete completo. El almacenamiento sin conexión depende del navegador y no se comparte con la web. El enlace al tablero gerencial requiere conexión.</p><div class="fit" style="margin-top:16px"><a href="LICENSE-SHEETJS.txt">SheetJS CE</a><a href="LICENCIA-ICONOS.txt">Iconos Lucide</a></div>`)}
  </div>`
 }
 function rawTable(rs){return [['Mes','Código centro','Centro','Sede','Grupo','Tipo de costo','Valor','Cuenta','Detalle cuenta','Servicio','Unidades'],...rs.map(r=>[r.month,r.code,r.name,r.site,r.type,r.category,r.amount,r.account||'',r.detail||'',r.service||'',r.units??''])]}
@@ -241,8 +333,9 @@ function excel(){
 function exportMenu(){
  if(!focusRows.length)return toast('No hay registros en la selección.');
  const action=(id,ic,a,b)=>`<button class="export-opt" id="${id}">${icon(ic)}<span><b>${a}</b><small>${b}</small></span></button>`;
- openDialog('Exportar datos de costos',`<p style="margin:0 0 20px">${num(focusRows.length)} filas · ${range(windowMs)} · ${money(total(focusRows))} COP</p>`+action('xls','file-spreadsheet','Libro de Excel','Registro, centros, serie mensual y alcance de los filtros.')+action('txt','table-2','Registro en CSV','Detalle filtrado, separado por punto y coma. Puedes volver a importarlo.')+action('pdf','printer','Imprimir o guardar PDF','Vista actual con los filtros seleccionados.')+'<p class="meta">Para exportar un escenario, usa el botón del simulador correspondiente. Los archivos de datos incluyen la selección completa, sin limitarse a la página de la tabla.</p>');
+ openDialog('Exportar datos de costos',`<p style="margin:0 0 20px">${num(focusRows.length)} filas · ${range(windowMs)} · ${money(total(focusRows))} COP</p>`+action('xls','file-spreadsheet','Libro de Excel','Registro, centros, serie mensual y alcance de los filtros.')+action('txt','table-2','Registro en CSV','Solo filas filtradas. Para respaldar todos los meses, usa la copia completa.')+action('allcsv','database-zap','Copia de toda la base en CSV','Incluye todos los meses y centros, sin aplicar filtros.')+action('pdf','printer','Imprimir o guardar PDF','Vista actual con los filtros seleccionados.')+'<p class="meta">Para exportar un escenario, usa el botón del simulador correspondiente. Los archivos de datos incluyen la selección completa, sin limitarse a la página de la tabla.</p>');
  $('#xls').onclick=()=>{dlg.close();try{excel()}catch(e){toast('No se completó el libro. Exporta el registro en CSV.')}};
+ $('#allcsv').onclick=()=>{csv('CAIMI-base-completa-'+months.at(-1),rawTable(data));dlg.close()};
  $('#txt').onclick=()=>{csv('CAIMI-costos',rawTable(focusRows));dlg.close()};
  $('#pdf').onclick=()=>{dlg.close();window.print()}
 }
@@ -250,7 +343,7 @@ function render(){
  const choice=nav.find(n=>n[1]===page)||nav[0],global=['control','ayuda','cargar'].includes(page);
  document.title=choice[3]+' | CAIMI Costos';
  $('#heading').innerHTML=`<div class="row5"><div><h1>${choice[3]}</h1><p>${choice[4]}</p></div>${global?'':`<span class="pill">${icon(data===original?'calendar-days':'shield-check')} ${data===original?'Corte · '+date(months.at(-1)):'Base local · '+num(months.length)+' meses'}</span>`}</div>`;
- $('#src').innerHTML=icon('shield-check')+(data===original?'Serie ESE':'Base local');
+ markStorage();
  $$('#nav a').forEach(a=>a.hash==='#'+page?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
  filter();
  $('#export').disabled=!focusRows.length;$('#load').setAttribute('aria-current',page==='cargar'?'page':'false');
@@ -259,7 +352,7 @@ function render(){
  if(!focusRows.length){holder.innerHTML='<div class="panel empty"><h2>Sin registros para estos filtros</h2>Prueba con otro grupo o amplía el período.<br><button class="btn" id="resetEmpty">Restablecer filtros</button></div>';return}
  if(page==='cargar'||page==='costeo'||page==='distribucion'){
   const mount=document.createElement('div');holder.append(mount);
-  if(page==='cargar')Importar.render(mount,ctx);else Costeo.render(mount,ctx);
+  if(page==='cargar'){if(!storageIssue)Importar.render(mount,ctx);else mount.innerHTML=tip('Usa la sección Control de datos para consultar la serie ESE.')}else Costeo.render(mount,ctx);
   return
  }
  holder.innerHTML=({bi:overview,sedes:areaPage,centros:()=>ledger(true),cuentas:()=>ledger(false),series:trend,unitarios:unitsTable,control:quality,ayuda:help})[page]();
@@ -268,6 +361,7 @@ function render(){
 }
 function closeNav(){document.body.classList.remove('open');$('#veil').hidden=true;$('#toggle').setAttribute('aria-expanded','false')}
 function navigate(){
+ if(!started)return;
  if(location.hash==='#main'&&page){$('#main').focus();return}
  page=nav.find(n=>n[1]===location.hash.slice(1))?.[1]||'bi';search='';listPage=0;closeNav();dlg.close();render();window.scrollTo(0,0);$('#main').focus({preventScroll:true})
 }
@@ -294,15 +388,13 @@ holder.addEventListener('click',e=>{
  if('account' in d)drill(d.account,false);
  if('step' in d){listPage+=Number(d.step);showLedger();$('#ledger').scrollIntoView({block:'nearest'})}
  if(b.id==='resetEmpty'){resetFilters();render()}
- if(b.id==='saveAll')csv('CAIMI-base',rawTable(data));
- if(b.id==='restore'){
-  openDialog('Restaurar serie institucional','<p>Se retirarán los registros importados y los escenarios de esta sesión. Puedes descargar la base antes de continuar.</p><div class="actions"><button id="cancel" class="btn">Cancelar</button><button id="confirm" class="btn primary">Restaurar</button></div>');
-  $('#cancel').onclick=()=>dlg.close();$('#confirm').onclick=()=>commit(original,srcLabel)
- }
+ if(b.id==='saveAll')csv('CAIMI-base-completa-'+months.at(-1),rawTable(data));
+ if(b.id==='restore'||b.id==='undo')confirmAction(b.id==='undo');
+ if(d.period){resetFilters();state.year='custom';state.start=state.end=d.period;location.hash='bi'}
 });
 holder.addEventListener('input',e=>{if(e.target.id==='find'){search=e.target.value;listPage=0;showLedger()}});
 holder.addEventListener('change',e=>{if(e.target.id==='sort'){sortMode=e.target.value;listPage=0;showLedger()}});
 window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if($('#chart'))graph();if(innerWidth>1100)closeNav()},120)});
 window.addEventListener('hashchange',navigate);
-resetFilters();navigate()
+init();
 })();
