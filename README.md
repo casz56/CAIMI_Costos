@@ -1,8 +1,14 @@
-# CAIMI · Costos hospitalarios 1.1
+# CAIMI · Costos hospitalarios 1.2
 
-[Entrar al BI de costos](https://casz56.github.io/CAIMI_Costos/?v=1.1#bi) · [Control de datos](https://casz56.github.io/CAIMI_Costos/?v=1.1#control) · [Tablero gerencial](https://casz56.github.io/CAIMI_Fase_II_1048/?v=5#costos)
+[Entrar al BI de costos](https://casz56.github.io/CAIMI_Costos/?v=1.2#bi) · [Control de datos](https://casz56.github.io/CAIMI_Costos/?v=1.2#control) · [Tablero gerencial](https://casz56.github.io/CAIMI_Fase_II_1048/?v=6#costos)
 
 La serie de referencia incluye 33 meses de costos agregados de la Fase II, desde enero de 2024 hasta septiembre de 2026. Se puede analizar por período, sede, centro, componente y cuenta. Las cargas confirmadas se recuperan al volver a abrir el sitio en el mismo equipo y perfil del navegador.
+
+## Cobertura de costos de 2027
+
+[Consultar la propuesta comercial](https://casz56.github.io/CAIMI_Costos/?v=1.2#cobertura). El frente G14 reúne 2.154 combinaciones de sede y código CUPS en 14 sedes. El módulo permite filtrar por sede, servicio, modalidad, referencias pendientes y preselección del CAIMI. Las descargas contienen conteos agregados y quedan separadas de la base contable. La ficha metodológica explica el tratamiento de duplicados, las referencias sin costo positivo y el cruce por código de servicio.
+
+Esta actualización usa el mismo almacenamiento de la versión 1.1 en el mismo origen y perfil del navegador. No se necesita cargar los meses de nuevo.
 
 ## Actualización mensual
 

@@ -33,6 +33,7 @@ const nav=[
  ['','cuentas','book-open','Cuentas y conceptos','Explora los componentes por cuenta, centro y mes.'],
  ['','series','chart-line','Evolución mensual','Compara períodos equivalentes y revisa las variaciones por componente.'],
  ['','unitarios','scale','Costos unitarios','Valores registrados por centro y servicio con producción identificada.'],
+ ['','cobertura','table-2','Cobertura 2027','Calidad del costeo en la propuesta comercial de las 14 sedes. Los conteos se mantienen separados de la ejecución mensual.'],
  ['Modelación','distribucion','network','Distribución','Distribuye un costo de apoyo por inductores y verifica el total transferido.'],
  ['','costeo','calculator','Costeo de servicios','Simula recursos, productividad y costo por prestación.'],
  ['Datos','cargar','upload','Cargar archivos','Importa Excel y archivos planos directamente en este navegador.'],
@@ -142,7 +143,7 @@ function filter(){
  const m=months.filter(m=>state.year==='all'||(state.year==='custom'?m>=state.start&&m<=state.end:m.slice(0,4)===state.year));
  const a=new Set(m),b=new Set(m.map(prev));windowMs=m;focusRows=[];refRows=[];
  for(const r of data)if(match(r)){if(a.has(r.month))focusRows.push(r);if(b.has(r.month))refRows.push(r)}
- if(page==='control'||page==='cargar'||page==='ayuda'){focusRows=data;windowMs=months;$('#filters').innerHTML='';return}
+ if(page==='control'||page==='cargar'||page==='ayuda'||page==='cobertura'){focusRows=data;windowMs=months;$('#filters').innerHTML='';return}
  const sites=options('site','Todos los ámbitos');if(BASE.primary.every(s=>sites.some(a=>a[0]===s)))sites.splice(1,0,['__seven','Siete sedes principales']);
  const ys=[...years.map(y=>[y,range(months.filter(m=>m.startsWith(y)))]),['all','Consolidado '+years.at(-1)+'–'+years[0]],['custom','Personalizado']];
  const dates=months.map(m=>[m,date(m)]);
@@ -229,7 +230,7 @@ const missingNote=()=>{const dates=sorted(focusRows),n=windowMs.length-dates.len
  return (n?tip(`Faltan registros en ${n} meses de la selección. Los vacíos se mantienen como ND.${n<=6?' '+windowMs.filter(m=>!dates.includes(m)).map(date).join(', ')+'.':''}`,true):'')+(unknown.length?tip(`${money(total(unknown))} en centros sin grupo operativo o administrativo. Se incluyen en el total. Verifica la clasificación.`,true):'')
 };
 function overview(){
- return cards(focusRows,refRows)+missingNote()+'<div class="grid5">'+graphPanel()+mix()+'</div><div class="grid5 even">'+rank('site')+rank('code')+'</div>'+tip('<b>Alcance.</b> M indica millones de pesos colombianos. El total institucional incluye los grupos operativos y administrativos. Elige «Siete sedes principales» para comparar con la vista gerencial. Los costos de apoyo aún no se han redistribuido.')
+ return cards(focusRows,refRows)+missingNote()+'<div class="grid5">'+graphPanel()+mix()+'</div><div class="grid5 even">'+rank('site')+rank('code')+'</div><a class="g14-link" href="#cobertura">'+icon('table-2')+'<span><b>Cobertura de costos 2027</b><small>Revisa las referencias pendientes del portafolio comercial por sede y servicio.</small></span>'+icon('arrow-right')+'</a>'+tip('<b>Alcance.</b> M indica millones de pesos colombianos. El total institucional incluye los grupos operativos y administrativos. Elige «Siete sedes principales» para comparar con la vista gerencial. Los costos de apoyo aún no se han redistribuido.')
 }
 function areaPage(){
  const items=group(focusRows,'site'),t=total(focusRows),cats=unique(focusRows,'category');
@@ -315,6 +316,7 @@ function quality(){
 function help(){
  return `<div class="mainstack docs5">
  ${panel('De la carga al análisis','',`<ol><li>En <a href="#cargar">Cargar archivos</a> descarga la plantilla o usa un archivo mensual de costos de Índigo. Descomprime los archivos RAR antes de seleccionarlos.</li><li>Verifica período, hoja, columnas, separadores, importes y filas rechazadas. Por defecto solo se agregan meses nuevos. Si necesitas corregir uno, selecciona el mes explícitamente y usa su archivo completo. El reemplazo de la base completa requiere confirmación adicional.</li><li>En <a href="#control">Control de datos</a> revisa la cobertura mensual y los centros sin sede. Puedes deshacer la última carga o corrección desde el historial de tu equipo. Conserva una copia completa en CSV antes de borrar los datos del navegador, cambiar de equipo o utilizar otro perfil. Para recuperar esa copia, selecciona solo ese CSV y confirma el reemplazo completo.</li><li>Filtra por período, sede, grupo y componente. Abre un centro o una cuenta para examinar su detalle y descargarlo.</li><li>Usa <a href="#distribucion">Distribución</a> para ensayar inductores de reparto y <a href="#costeo">Costeo de servicios</a> para comparar escenarios. Los cálculos de prueba se conservan aparte del registro histórico.</li></ol>`)}
+ ${panel('Cobertura del portafolio 2027','',`<p>Abre <a href="#cobertura">Cobertura 2027</a> para revisar cuántos procedimientos tienen costo positivo por sede, servicio y modalidad. La referencia comercial es independiente de los registros mensuales y no se modifica al cargar archivos. Los filtros y las descargas de esta vista operan únicamente sobre conteos.</p>`)}
  ${panel('Lectura de las cifras','',`<p>La serie de referencia se deriva de los archivos agregados costos.csv y control_costos.csv de la Fase II V4. Cubre enero de 2024 a septiembre de 2026. Cada mes se utiliza una vez. Los importes se suman por centavos y se redondean solo al mostrarlos.</p><p>El grupo identifica centros operativos o administrativos. El ámbito corresponde a la clasificación del centro en la fuente y puede incluir agrupaciones administrativas o extramurales. La consulta CAIMI comprende los centros operativos de ese ámbito. El ámbito de siete sedes reúne ${BASE.primary.join(', ')}.</p><p>Los componentes son mano de obra, gastos generales, consumo, activos fijos y dispensación. Se presentan saldos antes del reparto secundario. No se calcula un resultado neto a partir de las facturas de cápita.</p><p>ND indica que falta un registro o una base de comparación válida. Una variación porcentual requiere un valor anterior positivo y el mismo alcance. Los cambios de codificación o del número de centros también afectan la evolución.</p>`)}
  ${panel('Uso local y protección de la información','',`<p>Al confirmar se guardan los campos de análisis en el perfil del navegador, sin subirlos a GitHub ni al tablero gerencial. El archivo original no se archiva. Los escenarios de simulación siguen siendo temporales. Usa únicamente datos agregados, sin información personal, clínica ni reservada. El almacenamiento no está cifrado por el aplicativo y puede ser accesible desde otras páginas del mismo dominio o por personas que usen tu perfil.</p><p>Usa el mismo enlace y perfil del navegador para recuperar la base al volver. En modo privado, la información puede perderse al cerrar. Para trabajar sin conexión, abre index.html desde una copia extraída del paquete completo. El almacenamiento sin conexión depende del navegador y no se comparte con la web. El enlace al tablero gerencial requiere conexión.</p><div class="fit" style="margin-top:16px"><a href="LICENSE-SHEETJS.txt">SheetJS CE</a><a href="LICENCIA-ICONOS.txt">Iconos Lucide</a></div>`)}
  </div>`
@@ -331,6 +333,7 @@ function excel(){
  XLSX.writeFile(wb,'CAIMI-costos.xlsx',{compression:true})
 }
 function exportMenu(){
+ if(page==='cobertura')return window.Cobertura.exportMenu();
  if(!focusRows.length)return toast('No hay registros en la selección.');
  const action=(id,ic,a,b)=>`<button class="export-opt" id="${id}">${icon(ic)}<span><b>${a}</b><small>${b}</small></span></button>`;
  openDialog('Exportar datos de costos',`<p style="margin:0 0 20px">${num(focusRows.length)} filas · ${range(windowMs)} · ${money(total(focusRows))} COP</p>`+action('xls','file-spreadsheet','Libro de Excel','Registro, centros, serie mensual y alcance de los filtros.')+action('txt','table-2','Registro en CSV','Solo filas filtradas. Para respaldar todos los meses, usa la copia completa.')+action('allcsv','database-zap','Copia de toda la base en CSV','Incluye todos los meses y centros, sin aplicar filtros.')+action('pdf','printer','Imprimir o guardar PDF','Vista actual con los filtros seleccionados.')+'<p class="meta">Para exportar un escenario, usa el botón del simulador correspondiente. Los archivos de datos incluyen la selección completa, sin limitarse a la página de la tabla.</p>');
@@ -340,7 +343,7 @@ function exportMenu(){
  $('#pdf').onclick=()=>{dlg.close();window.print()}
 }
 function render(){
- const choice=nav.find(n=>n[1]===page)||nav[0],global=['control','ayuda','cargar'].includes(page);
+ const choice=nav.find(n=>n[1]===page)||nav[0],global=['control','ayuda','cargar','cobertura'].includes(page);
  document.title=choice[3]+' | CAIMI Costos';
  $('#heading').innerHTML=`<div class="row5"><div><h1>${choice[3]}</h1><p>${choice[4]}</p></div>${global?'':`<span class="pill">${icon(data===original?'calendar-days':'shield-check')} ${data===original?'Corte · '+date(months.at(-1)):'Base local · '+num(months.length)+' meses'}</span>`}</div>`;
  markStorage();
@@ -349,6 +352,11 @@ function render(){
  $('#export').disabled=!focusRows.length;$('#load').setAttribute('aria-current',page==='cargar'?'page':'false');
  $('#dialogContent').replaceChildren();holder.replaceChildren();
  const ctx={page,rows:focusRows,source,commit,siteFor,toast,icon,esc,money,num,csv};
+ if(page==='cobertura'){
+  const mount=document.createElement('div');holder.append(mount);
+  window.Cobertura.mount(mount,{icon,esc,num,percent,csv,toast,openDialog,dlg});
+  return
+ }
  if(!focusRows.length){holder.innerHTML='<div class="panel empty"><h2>Sin registros para estos filtros</h2>Prueba con otro grupo o amplía el período.<br><button class="btn" id="resetEmpty">Restablecer filtros</button></div>';return}
  if(page==='cargar'||page==='costeo'||page==='distribucion'){
   const mount=document.createElement('div');holder.append(mount);
@@ -379,7 +387,7 @@ $('#filters').onchange=e=>{
 };
 $('#filters').onclick=e=>{if(e.target.closest('#clear')){resetFilters();render();$('#year').focus()}};
 holder.addEventListener('click',e=>{
- if(['costeo','distribucion','cargar'].includes(page))return;
+ if(['costeo','distribucion','cargar','cobertura'].includes(page))return;
  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if('graph' in d){chartKind=d.graph;graph()}
  if('cat' in d){state.cat=state.cat===d.cat?'':d.cat;render();window.scrollTo(0,0)}
