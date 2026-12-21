@@ -121,7 +121,7 @@ function compute(){
 function referenceView(){
  const exists=!!catalog.length;
  const intro=`<section class="panel"><div class="cs-head"><h2>${ctx.icon('file-spreadsheet')} Referencias de costo por CUPS</h2><a class="btn" href="#cobertura">Cobertura 2027</a></div>
- <p class="cs-copy">Elige el Excel de Proyección 2027 de la E.S.E. Se lee la hoja «PORTAFOLIO POR SEDES» en este equipo. El costo de referencia proviene de la columna J. El catálogo se elimina al recargar la página.</p>
+ <p class="cs-copy">Elige el Excel de Proyección 2027 de la E.S.E. Se lee la hoja «PORTAFOLIO POR SEDES» en este equipo. La columna J contiene el costo y la K el precio sugerido por evento. El catálogo se elimina al recargar la página.</p>
  <input hidden type="file" accept=".xlsx" data-r="catalog" aria-label="Libro de Proyección 2027">
  <div class="rq-actions">${btn('file',ctx.icon('upload')+(exists?' Elegir otro libro':' Seleccionar Excel'),!exists)}${exists?btn('forget','Retirar catálogo'):btn('goMes','Usar costos mensuales')}</div><div id="rq-message" role="status"></div></section>`;
  if(!exists)return intro+hint('El archivo es opcional. Para trabajar con los costos ya registrados en la base, elige «Costo del mes».');
@@ -143,8 +143,13 @@ function quote(){
  const c=ok?item.cost*q:null;
  const notes='Referencia de la propuesta 2027. El volumen es un supuesto. Verifica metodología, vigencia y disponibilidad antes de usarla en una negociación.';
  host.querySelector('#rq-quote').innerHTML=`<h3>${esc(item.site)} · ${item.code} · ${esc(item.name)}</h3><div class="rq-fields"><section class="rq-hero"><span>Costo de referencia por unidad</span><strong>${item.cost?money(item.cost/100):'Por validar'}</strong><small>Proyección 2027 · J${item.row}</small></section><section class="rq-hero"><span>Costo para el volumen indicado</span><strong>${ok?money(c/100):'Pendiente'}</strong><small>${ok?cifra(q)+' unidades · COP':'Completa los datos'}</small></section></div>${hint(!item.cost?'No hay costo positivo en el archivo. Solicita una referencia validada a Costos.':!ok?'El volumen debe ser un entero de 1 a 1.000.000.':notes,!ok)}`;
+ if(item.sale!=null){
+  const mix=item.mode!=='EVENTO';
+  host.querySelector('#rq-quote').insertAdjacentHTML('beforeend',`<div class="rq-fields"><section class="rq-hero"><span>Venta sugerida por evento</span><strong>${money(item.sale/100)}</strong><small>Proyección 2027 · K${item.row}</small></section><section class="rq-hero"><span>Diferencia por unidad</span><strong>${item.cost?money((item.sale-item.cost)/100):'Pendiente'}</strong><small>Precio menos costo</small></section></div>${ok?'<p>Para '+cifra(q)+' unidades · Venta '+money(item.sale*q/100)+' · Diferencia '+money((item.sale-item.cost)*q/100)+'</p>':''}${hint(mix?'Cobertura por validar. Aplicar un precio por evento solo si el acuerdo permite el cobro separado de la cápita.':'Validar el reconocimiento con la EPS. La diferencia no es utilidad neta.',mix)}`)
+ }
  host.querySelector('[data-rc="export"]').disabled=!ok;
  exportRows=ok?[['Proyección 2027','Referencia de costo, COP'],['Sede',item.site],['CUPS',item.code],['Servicio',item.name],['Costo por unidad',item.cost/100],['Volumen previsto',q],['Costo previsto',c/100],['Soporte','PORTAFOLIO POR SEDES · J'+item.row],['Alcance',notes]]:null;
+ if(exportRows&&item.sale)exportRows.push(['Precio sugerido por evento',item.sale/100],['Modalidad por validar',item.mode],['Venta del volumen',item.sale*q/100],['Diferencia de referencia',(item.sale-item.cost)*q/100]);
  exportName='ESE-CEO-referencia-'+item.code;
 }
 function parseCatalog(buf){
@@ -170,7 +175,10 @@ function parseCatalog(buf){
    if(prior.name!==name||prior.cost!==cost)throw Error('El mismo par sede y CUPS trae valores distintos en las filas '+prior.row+' y '+row+'.');
    continue
   }
-  mapped.set(k,{site,code,name,cost,row})
+  const kprice=read('K'+row);
+  const sale=norm(read('K1')).startsWith('PRECIO DE VENTA SUGERIDO PARA 2027')&&Number.isFinite(kprice)&&kprice>0&&kprice<=5e7?cents(kprice):null;
+  const mode=norm(read('S'+row));
+  mapped.set(k,{site,code,name,cost,row,sale,mode})
  }
  if(!mapped.size)throw Error('La hoja no contiene referencias.');
  return [...mapped.values()]
@@ -186,7 +194,7 @@ async function loadCatalog(input){
   const buf=await file.arrayBuffer();
   if(!target.isConnected)return;
   const updated=parseCatalog(buf);
-  catalog=updated;s.term='';s.q='1';s.catalogSite=catalog.some(x=>x.site===s.site)?s.site:catalog[0].site;
+  try{window.EventoESE.useSheet(buf)}catch{window.EventoESE.clear()}catalog=updated;s.term='';s.q='1';s.catalogSite=catalog.some(x=>x.site===s.site)?s.site:catalog[0].site;
   s.catalogCode=s.cups||'881302';
   draw();attr('term')?.focus({preventScroll:true})
  }catch(e){
@@ -220,7 +228,7 @@ function draw(focus){
  const tabs=[['mes','Costo del mes'],['ref','Referencia 2027'],['pro','Simulador avanzado']];
  const html=tabs.map(([k,t])=>`<button type="button" aria-pressed="${s.tab===k}" data-rt="${k}">${t}</button>`).join('');
  exportRows=null;
- host.innerHTML=`<div class="rq-tabs" role="group" aria-label="Método de costeo">${html}</div><div class="cs-stack" data-rq-body></div>`;
+ host.innerHTML=`<div class="rq-tabs" role="group" aria-label="Método de costeo">${html}<a class="ev-go" href="#evento">Venta por evento ↗</a></div><div class="cs-stack" data-rq-body></div>`;
  const body=host.querySelector('[data-rq-body]');
  if(s.tab==='pro'){window.Costeo.render(body,ctx)}
  else if(s.tab==='mes'){body.innerHTML=quickPanel();if(records.length)compute()}
@@ -265,12 +273,12 @@ function mount(root,context){
   if(rc==='clear'){setEntry(records.find(x=>x.site===s.site&&x.month===s.month&&x.code===s.code&&x.service===s.service));draw('cups')}
   if(rc==='export')exportar();
   if(rc==='file')attr('catalog').click();
-  if(rc==='forget'){catalog=[];s.catalogSite='';s.catalogCode='';s.q='1';s.term='';draw()}
+  if(rc==='forget'){window.EventoESE.clear();catalog=[];s.catalogSite='';s.catalogCode='';s.q='1';s.term='';draw()}
  });
  draw()
 }
 function reset(){s=initial();records=null;entries=null;exportRows=null;pickSvc='';fromCover=false}
 function abrir(site,svc){reset();s.site=site;pickSvc=svc;fromCover=true}
-window.CosteoRapido=Object.freeze({mount,exportar,reset,abrir})
+window.CosteoRapido=Object.freeze({leerEvento:buf=>{catalog=buf?parseCatalog(buf):(window.CatalogoInstitucional||[]);s.catalogSite="CAIMI";s.catalogCode="881302";s.term="";s.q="1"},mount,exportar,reset,abrir})
 })();
 
