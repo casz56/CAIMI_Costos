@@ -1,0 +1,29 @@
+.vese{min-width:0;margin:var(--gap) 0}
+.vese h2,.vese h3{color:var(--ink)}
+.vese p,.vese li,.vese-note,.ese-sales-tip{font-size:13.5px;line-height:1.55;margin:5px 0}
+.vese-top,.vese-manage,.vese-tools{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+.vese-top{margin-bottom:14px}
+.vese-local,.vese-list span{display:inline-block;border-radius:8px;font-size:12px;padding:6px 9px;background:#e9f6f4;color:#00635d}
+.vese-tools{justify-content:flex-start;gap:14px}
+.vese-tools summary{font-weight:600;color:#194fdb;font-size:14px}
+.vese-tools details[open]{flex:1 1 100%;margin-top:2px;padding:14px;background:#f3f7fe;border-radius:10px}
+.vese-tools h3{font-size:14px;margin:12px 0 6px}
+.vese-tools ol{padding-left:24px}
+.vese-list{display:flex;flex-wrap:wrap;gap:6px}
+.vese-list span{background:#fff;border:1px solid var(--border);color:var(--ink);overflow-wrap:anywhere;max-width:100%}
+.vese .vese-rule{margin:14px 0}
+.vese-manage{padding-top:16px;border-top:1px solid var(--border);font-size:14px}
+.vese-manage p{margin-bottom:0}
+.vese [data-v-plan]:not(:empty){padding-top:18px;margin-top:18px;border-top:1px solid var(--border)}
+.vese .tbl5{margin:14px 0}
+.vese .tbl5 th,.vese .tbl5 td{padding:10px 12px}
+.vese-ack{display:flex;gap:9px;align-items:start;font-size:14px;line-height:1.5;margin:10px 0}
+.vese-ack input{margin:3px 0 0;accent-color:var(--blue);width:16px;height:16px;flex:none}
+.vese-end{justify-content:flex-end;font-size:13px;margin-top:14px}
+.vese-note:not(:empty){background:#ebf8f5;color:#00645c;margin-top:14px;padding:12px 14px;border-radius:9px}
+.vese .vese-error:not(:empty),.vese .vese-alert{color:#853706;background:#fff3e7;border-radius:9px;padding:12px 14px}
+.vese .btn:disabled{opacity:.72;background:#eef2f7;color:#394c65;border-color:#cfdce9}
+.vese [aria-busy=true]{opacity:.7}
+.ese-sales-tip{margin:0 0 16px}.ese-sales-tip a{text-decoration:underline;text-underline-offset:2px}
+@media(max-width:560px){.vese .fit:not(.vese-end){width:100%;gap:8px}.vese .fit:not(.vese-end) .btn{flex:1 1 auto}.vese [data-v-op="file"],.vese [data-v-op="backup"]{flex-basis:100%!important}.vese-manage>div{min-width:0}.vese-end{justify-content:flex-start;gap:8px}.vese-tools details{max-width:100%}}
+@media print{.vese,.ese-sales-tip{display:none}}

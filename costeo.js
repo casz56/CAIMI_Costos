@@ -128,7 +128,7 @@ function dist(root,ctx,g){
  };
  root.onclick=ev=>{
   const k=ev.target.closest('[data-ca]')?.dataset.ca;if(!k)return;
-  if(k==='download'){if(file)ctx.csv('distribucion',file);return}
+  if(k==='download'){if(file)ctx.csv('ESE-CEO-distribucion',file);return}
   if(k==='add'){
    const i=g.findIndex((z,j)=>j!==a.from&&!chosen.includes(j));if(i<0)return;
    a.dest.push({i,w:'1'})
@@ -399,14 +399,14 @@ function simulation(root,ctx,g){
    s.ref=t==='copy'?refView():null;s.vals.pool=s.ref?String(s.ref.value):'';
    get('pool').value=s.vals.pool;s.modified=true;update();get('pool').focus();
   }
-  if(t==='download'&&valid)ctx.csv('costeo-servicio',scenarioFile(s));
+  if(t==='download'&&valid)ctx.csv('ESE-CEO-costeo-servicio',scenarioFile(s));
   if(t==='save'&&valid){
    const copy=JSON.parse(JSON.stringify(s));
    copy.title=copy.title.trim()||serviceName(s.j);
    saved.push(copy);q('#cs-saved').innerHTML=comparison();ctx.toast('Escenario guardado en esta pestaña.');
    q('#cs-saved').scrollIntoView({block:'center'})
   }
-  if(t==='all')ctx.csv('comparacion-costeo',[
+  if(t==='all')ctx.csv('ESE-CEO-comparacion-costeo',[
    ['Comparación de supuestos mensuales en COP'],
    ['Escenario','Servicio','Pago','Atenciones','Costo unitario','Incremental','Efecto en red'],
    ...saved.map(item=>{const {r}=result(item);return [item.title,serviceName(item.j),modes[item.mode],r.q,r.unit??'ND',r.incremental,r.network??'ND']}),

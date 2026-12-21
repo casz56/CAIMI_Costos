@@ -252,7 +252,7 @@ function template(format){
   blob=new Blob([XLSX.write(book,{type:'array',bookType:'xlsx',compression:true})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
  }else blob=new Blob(['\ufeff'+templates.map(r=>r.join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'});
  const a=document.createElement('a'),url=URL.createObjectURL(blob);
- a.href=url;a.download='Plantilla_costos_ejemplo.'+format;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);
+ a.href=url;a.download='ESE-CEO-Plantilla_costos_ejemplo.'+format;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);
 }
 const opts=(a,v)=>a.map(([k,t])=>'<option value="'+esc(k)+'"'+(String(k)===String(v)?' selected':'')+'>'+esc(t)+'</option>').join('');
 const caption=item=>esc(item.file)+(item.sheet?' · '+esc(item.sheet):'');
@@ -295,11 +295,11 @@ function render(container,ctx){
   '<button type="button" class="btn primary" data-imp="browse">'+icon('folder-open')+' Seleccionar archivos</button>',
   '<input type="file" multiple hidden accept=".xlsx,.xls,.csv,.txt,.tsv" aria-label="Seleccionar archivos de costos">',
   '<small>Puede seleccionar varios meses a la vez. Extraiga los archivos ZIP o RAR antes de cargarlos.</small>',
-  '</section><section class="panel imp-help"><h2>Plantillas de costos</h2>',
+  '</section><section class="panel imp-help"><h2>Plantillas de costos de la E.S.E.</h2>',
   '<p>Use los libros mensuales de Índigo o descargue el formato y reemplace los datos de ejemplo.</p>',
   '<div class="imp-buttons"><button class="btn" data-imp="xlsx">'+icon('download')+' Excel</button><button class="btn" data-imp="csv">'+icon('download')+' CSV</button></div>',
   '<details><summary>Ver columnas y formatos</summary><p>Se necesitan el mes, el centro y el valor en pesos. También se admite una columna por componente del costo. El mes se puede indicar en cada fila, en el nombre del archivo u hoja, o durante la revisión.</p>',
-  '<p>Use AAAA-MM, fechas de Excel o mes y año separados. En planos se reconocen punto y coma, coma, barra vertical o tabulación. Se admiten importes negativos. Registre las unidades producidas una sola vez por mes, sede, centro y servicio.</p>',
+  '<p>Incluya todas las sedes y áreas de cada mes. Si corrige un período, se sustituye todo ese mes de la entidad.</p><p>Use AAAA-MM, fechas de Excel o mes y año separados. En planos se reconocen punto y coma, coma, barra vertical o tabulación. Se admiten importes negativos. Registre las unidades producidas una sola vez por mes, sede, centro y servicio.</p>',
   '<p>Use etiquetas de costos. No incluya totales, subtotales ni acumulados en las filas mensuales. En Excel guarde los resultados de las fórmulas antes de cargar el archivo.</p></details>',
   '<div class="imp-privacy">'+icon('shield-check')+'<span><b>Se guarda en este perfil del navegador</b><br>Al confirmar se guardan los registros agrupados. Los archivos se leen en su dispositivo. Evite cargar datos personales o reservados.</span></div></section></div>',
   '<div class="imp-status" role="status"></div><div class="imp-review"></div>'
@@ -530,7 +530,7 @@ function render(container,ctx){
    case 'errors':{
     const text=items[selection].result.messages.join('\r\n');
     const a=document.createElement('a'),url=URL.createObjectURL(new Blob(['\ufeff'+text],{type:'text/plain;charset=utf-8'}));
-    a.href=url;a.download='Incidencias_hoja_'+(selection+1)+'.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);break;
+    a.href=url;a.download='ESE-CEO-Incidencias_hoja_'+(selection+1)+'.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);break;
    }
    case 'apply':apply();break;
   }

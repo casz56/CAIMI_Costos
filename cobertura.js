@@ -2,7 +2,7 @@
 (()=>{
 'use strict';
 const base=window.CoberturaG14;
-const initial=()=>({site:'CAIMI',svc:'',mode:'',scope:'',by:'svc'});
+const initial=()=>({site:'',svc:'',mode:'',scope:'',by:'site'});
 let f=initial(), el, ui, current=[];
 const scope=[['','Portafolio completo'],['pending','Sin costo positivo'],['pilot','Preselección CAIMI']];
 const sum=(a,k)=>a.reduce((tot,r)=>tot+r[k],0);
@@ -36,13 +36,13 @@ function dataTable(){
 }
 function download(fmt){
  if(!current.length)return ui.toast('No hay datos en esta selección.');
- const file='CAIMI-cobertura-2027';
+ const file='ESE-CEO-cobertura-2027';
  try{
   if(fmt==='csv')return ui.csv(file,dataTable());
   const book=XLSX.utils.book_new();
   const add=(title,arr,widths)=>{const sh=XLSX.utils.aoa_to_sheet(arr);sh['!cols']=widths.map(wch=>({wch}));if(title==='Cobertura')sh['!autofilter']={ref:sh['!ref']};XLSX.utils.book_append_sheet(book,sh,title)};
   add('Cobertura',dataTable(),[13,26,24,38,21,22,19,18,24,25,25]);
-  const notes=[['Selección',label()],['ND','Los indicadores de preselección y cruce REPS se calcularon solo en CAIMI.'],...method];
+  const notes=[['Entidad','E.S.E. Carmen Emilia Ospina'],['Selección',label()],['ND','Los indicadores de preselección y cruce REPS se calcularon solo en CAIMI.'],...method];
   const lines=notes.flatMap(([k,v])=>(v.match(/.{1,89}(?:\s|$)/g)||[v]).map((s,j)=>[j?'':k,s.trim()]));
   add('Método',lines,[26,102]);
   XLSX.writeFile(book,file+'.xlsx',{compression:true});
@@ -85,7 +85,7 @@ function mount(target,ctx){
   const wasPilot=f.scope==='pilot';f[k]=e.target.value;
   if(k==='site'){f.svc='';f.by=f.site?'svc':'site'}
   if(k==='scope'){
-   if(f.scope==='pilot')f={...initial(),mode:'Solo evento',scope:'pilot'};
+   if(f.scope==='pilot')f={...initial(),site:'CAIMI',mode:'Solo evento',scope:'pilot',by:'svc'};
    else if(wasPilot)f={...initial(),scope:f.scope};
   }
   draw();document.getElementById('g-'+k)?.focus({preventScroll:true});
@@ -95,7 +95,7 @@ function mount(target,ctx){
   if(b.id==='g-export')return exportMenu();
   if(b.id==='g-clear')f=initial();
   else if(b.id==='g-all')f={...initial(),site:'',by:'site'};
-  else if(b.id==='g-pilot')f=f.scope==='pilot'?initial():{...initial(),mode:'Solo evento',scope:'pilot'};
+  else if(b.id==='g-pilot')f=f.scope==='pilot'?initial():{...initial(),site:'CAIMI',mode:'Solo evento',scope:'pilot',by:'svc'};
   else if(b.dataset.by)f.by=b.dataset.by;
   else if(b.dataset.filter)f[f.by]=b.dataset.filter;
   else return;
