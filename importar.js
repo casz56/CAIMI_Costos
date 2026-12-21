@@ -38,7 +38,10 @@ function fieldMap(labels){
 }
 // Automático sigue la convención COP ante un único separador y tres dígitos finales.
 function currency(v,mode){
- if(typeof v==='number')return Number.isFinite(v)&&Number.isSafeInteger(Math.round(v*100))?Math.round(v*100):null;
+ if(typeof v==='number'){
+  const n=Math.abs(v),u=Math.round(Number(n+'e2')||n*100);
+  return Number.isSafeInteger(u)?Math.sign(v)*u:null
+ }
  let s=clean(v).replace(/\u2212/g,'-').replace(/^COP\s*/i,'').replace(/\s*COP$/i,'').replace(/^([+\-(]?)\s*[$]\s*/,'$1');
  if(/^\(.+\)$/.test(s))s='-'+s.slice(1,-1);
  if(/^[+\-]?\d{1,3}(?: \d{3})+(?:[.,]\d{1,2})?$/.test(s))s=s.replace(/ /g,'');
@@ -178,7 +181,11 @@ async function readSource(file){
 }
 const idxKey=r=>JSON.stringify([r.month,norm(r.code||r.name),norm(r.site),norm(r.category),norm(r.service),norm(r.account)]);
 const mapType=v=>/^operativ[oa]$/.test(norm(v))?'Operativo':/^administrativ[oa]$/.test(norm(v))?'Administrativo':'Sin clasificar';
+// Nombres usados por las series históricas y por la plantilla institucional.
+const canonicalSites=new Map();
+for(const [alias,name] of [['granjas','Las Granjas'],['palmas','Las Palmas'],['caguan','El Caguán']])canonicalSites.set(alias,name);
 function analyze(item,siteFor){
+ for(const x of window.CoberturaG14||[])canonicalSites.set(norm(x.site),x.site);
  const {map,format,ym,mode}=item;
  const wideMode=format==='wide',cols=wide.filter(x=>map[x]!=null);
  const messages=[],rows=[],months=new Set(),seen=new Set(),groups=new Map(),unitsSeen=new Set(),totals=new Set(),details=new Set();
@@ -198,7 +205,7 @@ function analyze(item,siteFor){
   if([name,code,at('category')].some(x=>/^(?:sub ?total|total(?:es)?|gran total|acumulados?)(?: |$)/.test(norm(x)))){reject('Total o subtotal excluido para evitar doble conteo.');continue}
   const month=map.month==null?period(ym):period(at('month'),false,at('year'));
   if(!month){reject('Período no válido. Use AAAA-MM.');continue}
-  const service=clean(at('service')),site=clean(at('site'))||siteFor(code,name)||'Sin sede';
+  const service=clean(at('service')),site=canonicalSites.get(norm(at('site')))||clean(at('site'))||siteFor(code,name)||'Sin sede';
   if([code,name,service,site,clean(at('category'))].some(s=>s.length>160)){reject('Etiqueta demasiado extensa. Revise las columnas.');continue}
   const base={month,code:code||name,name:name||code,site,type:mapType(at('type'))};
   if(service)base.service=service;
@@ -362,7 +369,7 @@ function render(container,ctx){
     all.push(r);
     if(!affects(r.month))continue;
     const k=idxKey(r);
-    const key=JSON.stringify([r.month,r.code,r.site,r.service]);
+    const key=JSON.stringify([r.month,norm(r.code),norm(r.site),norm(r.service)]);
     if(r.units){if(production.has(key))repeatedUnits=true;production.add(key)}
     if(r.category==='Sin desagregar')totals.add(key);else details.add(key);
     if(fingerprints.has(k))overlap=true;

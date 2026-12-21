@@ -42,7 +42,7 @@ function pyg(){
  const k=state.period,last=comp[k],t=stmt(k),total=t.ingresos,r=t.resultado,op=t.operacion;
  const capita=get(data.ventas.find(x=>/capitación/i.test(x.nombre)),k);
  const headers=['Concepto',labels[k],...(last?[labels[last],'Cambio en COP']:[])];
- const net=diff(r,op),income=sum([total,t.ingresosFinancieros,t.transferencias,t.diversos]),out=diff(diff(income,t.costo),r);
+ const net=diff(r,op),income=sum([total,t.ingresosFinancieros,t.transferencias,t.diversos]),out=sum([t.administracion,t.otrosOperacionales,t.gastosFinancieros,t.otrosGastos]);
  const title=k==='todo'?'Resultado acumulado de 33 meses':k.includes('-')?'Resultado al corte':'Resultado al cierre anual';
  const sourceMonths=data.resumen.filter(([m])=>k==='todo'||m.startsWith(k.slice(0,4))&&(k.length===4||m<=k)),reg=i=>sourceMonths.reduce((s,r)=>s+r[i],0)/100;
  const regTotal=reg(1),regOp=reg(2),regAdmin=reg(3);
@@ -123,6 +123,7 @@ function sedes(){
  const all=uniq([...costs,...local].map(x=>x.sede));
  const months=uniq([...costs,...local].map(x=>x.mes)),years=uniq(months.map(m=>m.slice(0,4))).reverse();
  if(!years.includes(state.year)&&state.year!=='all')state.year=years[0]||'all';
+ if(!['red','total',...data.sedes,...all].includes(state.area))state.area='red';
  const available=months.filter(m=>state.year==='all'||m.startsWith(state.year));
  if(!available.includes(state.month))state.month='';
  const chosen=state.month?[state.month]:available;
@@ -160,7 +161,7 @@ function sedes(){
  return filters+info+`<div class="er-grid er-three">${card('Ventas registradas',v,vs.length?'Importes disponibles':'Sin venta asignada','er-blue')}${card('Costo registrado',c,'Antes del reparto secundario')}${card('Diferencia de gestión',r,matched+' de '+total+' cruces sede y mes')}</div>`+
  panel(escape(sc)+' · '+period,(group?'Selecciona una sede para ver sus meses. ':'')+'La diferencia exige ventas y costos del mismo mes para toda la selección.',
  tbl(head,body,'Detalle mensual por sede')+`<p class="er-source">Los totales suman importes disponibles. ND indica cobertura insuficiente. Los costos de los grupos administrativos, extramurales y otras ubicaciones se consultan en «Todos los registros». Esta vista de gestión no mide utilidad contable.</p>`,
- live()?nav('carga','Cargar ventas'):`<a class="er-action" href="https://casz56.github.io/CAIMI_Costos/?v=1.5#resultados" target="_blank" rel="noopener noreferrer">Abrir BI de Costos ↗</a>`);
+ live()?nav('carga','Cargar ventas'):`<a class="er-action" href="https://casz56.github.io/CAIMI_Costos/?v=1.6#resultados" target="_blank" rel="noopener noreferrer">Abrir BI de Costos ↗</a>`);
 }
 function exportar(){
  if(state.view==='carga'){(root?.querySelector('[data-v-op="backup"]:not(:disabled)')||root?.querySelector('[data-v-op="xlsx"]'))?.click();return}
@@ -209,6 +210,10 @@ function bind(host){
  });
  if(live()&&state.view==='sedes')readSales();else paint();
 }
+// La tarjeta de corte fijo siempre abre el mismo período y la vista de P&G.
+document.addEventListener('click',e=>{
+ if(e.target.closest?.('.er-snapshot[href="#resultados"]')){state.view='pg';state.period='2026-09'}
+});
 window.addEventListener('ventasactualizadas',()=>{if(root?.isConnected&&live())readSales()});
 window.ResultadosESE=Object.freeze({render,bind,exportar,resumen});
 })();

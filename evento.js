@@ -17,7 +17,12 @@ const name=x=>short[x.cups]||x.nombre.slice(0,1)+x.nombre.slice(1).toLowerCase()
 const f=new Intl.NumberFormat('es-CO',{minimumFractionDigits:2,maximumFractionDigits:2});
 const money=v=>v==null?'—':(v<0?'−':'')+'$'+f.format(Math.abs(v)/100);
 const pct=(v,b)=>!b?'—':f.format(v*100/b)+' %';
-const cents=n=>Math.round(n*100);
+const cents=n=>Math.round(Number(n+'e2')||n*100);
+// Redondear la venta neta al centavo, como en el libro de la Junta, incluso para medio centavo.
+function netSale(p,disc){
+ const keep=10000-Math.round(disc*100);
+ return Math.floor(p/10000)*keep+Math.round((p%10000)*keep/10000)
+}
 const num=n=>n==null?'—':n;
 const posCode=k=>items.find(x=>x.cups===k);
 const initial=D.interno?items.map(x=>[x.cups,{c:cents(x.costo),p:cents(x.precio),row:x.fila}]):[];
@@ -36,22 +41,23 @@ function readSheet(buf){
   const x=posCode(code),a=at('J'+i),b=at('K'+i);
   if(![a,b].every(n=>Number.isFinite(n)&&n>0&&n<=5e7)||clean(at('S'+i))!==x.modalidad||clean(at('I'+i))!==clean(x.nombre))throw Error('Comprueba el nombre, modalidad e importes del CUPS '+code+' en la fila '+i+'.');
   const v={c:cents(a),p:cents(b),row:i},old=mapped.get(code);
+  if(!v.c||!v.p)throw Error('Comprueba los centavos del CUPS '+code+' en la fila '+i+'.');
   if(old&&(old.c!==v.c||old.p!==v.p))throw Error('Valores contradictorios para '+code+'.');
   mapped.set(code,v)
  }
  if(mapped.size!==items.length)throw Error('Se encontraron '+mapped.size+' de los 62 códigos del CAIMI. Verifica el libro completo.');
  return mapped;
 }
-function useSheet(buf){
- const next=readSheet(buf);book=next;loaded=true;plan.abd=plan.uri=10;plan.disc=0;redraw();return true;
+function useSheet(buf,alsoCatalog=false){
+ const next=readSheet(buf);if(alsoCatalog)window.CosteoRapido?.leerEvento(buf);book=next;loaded=true;plan.abd=plan.uri=10;plan.disc=0;redraw();return true;
 }
-const link=()=>location.protocol.startsWith('http')?'?v='+(tabbed?'1.5':'9'):'';
-const opposite=id=>location.protocol==='file:'&&D.interno?(tabbed?'../Gerencia/index.html#':'../Costos/index.html#')+id:'https://casz56.github.io/'+(tabbed?'CAIMI_Fase_II_1048/?v=9#':'CAIMI_Costos/?v=1.5#')+id;
+const link=()=>location.protocol.startsWith('http')?'?v='+(tabbed?'1.6':'10'):'';
+const opposite=id=>location.protocol==='file:'&&D.interno?(tabbed?'../Gerencia/index.html#':'../Costos/index.html#')+id:'https://casz56.github.io/'+(tabbed?'CAIMI_Fase_II_1048/?v=10#':'CAIMI_Costos/?v=1.6#')+id;
 function calc(){
  const a=book.get(pair[0]),b=book.get(pair[1]);
  const c=a?plan.abd*a.c+plan.uri*b.c:plan.abd*18308127;
  const p=a?plan.abd*a.p+plan.uri*b.p:plan.abd*21054346;
- const q=plan.abd+plan.uri,net=p-Math.round(p*Math.round(plan.disc*100)/10000);
+ const q=plan.abd+plan.uri,net=netSale(p,plan.disc);
  return {c,p,q,net,d:net-c}
 }
 const metric=(head,val,small,klass='')=>`<div class="ev-metric ${klass}"><span>${head}</span><b>${val}</b><small>${small}</small></div>`;
@@ -59,9 +65,9 @@ function totals(){
  const {c,p,q,net,d}=calc();
  return `<div class="ev-grid">${metric('Costo estimado',money(c),q+' estudios adicionales')+
  metric('Venta sugerida',money(p),'Antes de ajustes','ev-blue')+
- (tabbed?metric('Venta tras descuento',money(net),f.format(plan.disc)+' % de descuento'):metric('Diferencia con 5 % de descuento',money(p-Math.round(p*.05)-c),'Si la EPS aplica este ajuste'))+
- metric('Diferencia estimada',money(d),pct(d,net)+' sobre la venta ajustada',d<0?'ev-down':'ev-up')}</div>
- <div class="ev-meaning"><b>${d<0?'El precio ajustado queda por debajo del costo.':d===0?'La venta ajustada cubre el costo de referencia.':'Este valor aún debe cubrir los costos adicionales que falten.'}</b> ${d>0&&tabbed?'Con un descuento del 5 % sobre la venta sugerida quedarían '+money(p-Math.round(p*.05)-c)+'. ':''}El cálculo usa el costo de la proyección. Evita restar de nuevo personal, insumos o apoyo ya incluidos. No representa utilidad neta.</div>`;
+ (tabbed?metric('Venta tras descuento',money(net),f.format(plan.disc)+' % de descuento'):metric('Diferencia con 5 % de descuento',money(netSale(p,5)-c),'Si la EPS aplica este ajuste'))+
+ metric('Diferencia estimada',money(d),pct(d,net)+(plan.disc?' de la venta ajustada':' de la venta sugerida'),d<0?'ev-down':'ev-up')}</div>
+ <div class="ev-meaning"><b>${d<0?'El precio ajustado queda por debajo del costo.':d===0?'La venta ajustada cubre el costo de referencia.':'Este valor aún debe cubrir los costos adicionales que falten.'}</b> ${d>0&&tabbed?'Con un descuento del 5 % sobre la venta sugerida quedarían '+money(netSale(p,5)-c)+'. ':''}El cálculo usa el costo de la proyección. Evita restar de nuevo personal, insumos o apoyo ya incluidos. No representa utilidad neta.</div>`;
 }
 function picker(){
  const g=groups[group];
@@ -95,7 +101,7 @@ function detail(){
  </div>${m?'<label class="ev-ack"><input type="checkbox" data-ev-unit="ack"> Confirmo que el pago separado está validado y que el evento no está cubierto por cápita ni por un paquete.</label>':''}<div data-ev-quote role="status">${m?'Validar la cobertura antes de proyectar la venta.':quote(v,1,0)}</div></div>`:''}
  <p class="ev-muted">Proyección 2027 · PORTAFOLIO POR SEDES · Fila ${r}. J indica costo, K precio sugerido y S modalidad actual. ${m?'Mixta significa capitación y evento.':''} El precio requiere acuerdo con la EPS.</p>`
 }
-function quote(v,n,off){const p=v.p*n,net=p-Math.round(p*Math.round(off*100)/10000),c=v.c*n;return `<b>${money(c)}</b> de costo &nbsp; · &nbsp; <b>${money(net)}</b> de venta ajustada &nbsp; · &nbsp; <b>${money(net-c)}</b> de diferencia. Cálculo independiente de la canasta mensual.`}
+function quote(v,n,off){const p=v.p*n,net=netSale(p,off),c=v.c*n;return `<b>${money(c)}</b> de costo &nbsp; · &nbsp; <b>${money(net)}</b> de venta ajustada &nbsp; · &nbsp; <b>${money(net-c)}</b> de diferencia. Cálculo independiente de la canasta mensual.`}
 const inp=(key,t,max,step,min)=>`<label>${t}<input type="number" data-ev-n="${key}" min="${min}" max="${max}" step="${step}" value="${plan[key]}" required></label>`;
 function rendering(){
  const price=book.size>0;
@@ -154,8 +160,8 @@ function mount(target,cost=false){
  host.addEventListener('change',async e=>{
   if(!e.target.hasAttribute('data-ev-sheet'))return;
   const f=e.target.files[0],dest=host.querySelector('.ev-msg');if(!f)return;
-  try{if(!/\.xlsx$/i.test(f.name)||f.size>10485760)throw Error('Elige el archivo XLSX de Comercial de hasta 10 MB.');const buf=await f.arrayBuffer();if(!dest.isConnected)return;useSheet(buf);try{window.CosteoRapido?.leerEvento(buf)}catch{window.CosteoRapido?.leerEvento(null)}}
-  catch(err){dest.textContent='No se reemplazaron los valores. '+(/^(No se|Verifica|Comprueba|Valores|Se encontraron|Elige)/.test(err.message)?err.message:'Revisa el Excel de Proyección 2027.');e.target.value=''}
+  try{if(!/\.xlsx$/i.test(f.name)||f.size>10485760)throw Error('Elige el archivo XLSX de Comercial de hasta 10 MB.');const buf=await f.arrayBuffer();if(!dest.isConnected)return;useSheet(buf,true)}
+  catch(err){dest.textContent='No se reemplazaron los valores. '+(/^(No se|Verifica|Comprueba|Valores|Se encontraron|Elige|El mismo par|Revisa)/.test(err.message)?err.message:'Revisa el Excel de Proyección 2027.');e.target.value=''}
  });
  redraw()
 }

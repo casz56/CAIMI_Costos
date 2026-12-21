@@ -72,3 +72,6 @@
 .rq .rq-examples button{background:#eef3ff;color:#1848b3;border:1px solid #cedeef;font-size:12px;line-height:1.3;padding:7px 9px;border-radius:7px;font-weight:bold}
 .rq .rq-examples button:hover{border-color:#194aaf;background:#e0edff}
 .rq .rq-examples button:focus-visible{outline:3px solid #194aaf;outline-offset:1px}
+
+.rq .rq-auth{display:flex;gap:10px;align-items:center;cursor:pointer}
+.rq .rq-auth input[type=checkbox]{width:20px;height:20px;min-height:20px;flex:none;accent-color:#105b55}

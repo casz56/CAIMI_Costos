@@ -9,7 +9,7 @@ const money=v=>v==null?'ND':'$'+num(v,2);
 const compact=v=>v==null?'ND':Math.abs(v)>=1e6?'$'+num(v/1e6,Math.abs(v)<1e8?2:1)+' M':Math.abs(v)>=1e4?'$'+num(v/1e3,1)+' mil':'$'+num(v,2);
 const percent=(v,t)=>t>0?num(100*v/t,1)+' %':'ND';
 const delta=(a,b)=>b>0?(a>b?'+':'')+num(100*(a-b)/b,1)+' %':'ND';
-const unique=(arr,key)=>Array.from(new Set(arr.map(x=>x[key]))).sort((a,b)=>String(a).localeCompare(b,'es',{numeric:true}));
+const unique=(arr,key)=>Array.from(new Set(arr.map(x=>key==="code"?centerKey(x):x[key]))).sort((a,b)=>String(a).localeCompare(b,'es',{numeric:true}));
 const cents=v=>Math.round(Number(v)*100);
 const total=rs=>rs.reduce((a,r)=>a+cents(r.amount),0)/100;
 const group=(rs,key)=>{let map=new Map();for(const r of rs){const k=typeof key==='function'?key(r):r[key];if(!map.has(k))map.set(k,[]);map.get(k).push(r)}return [...map].map(([key,rows])=>({key,rows,value:total(rows)})).sort((a,b)=>b.value-a.value)};
@@ -23,6 +23,8 @@ const catnames=['Mano de Obra','Gastos Generales','Consumo','Activos Fijos','Dis
 const colorFor=(k,i=0)=>colors[(catnames.includes(k)?catnames.indexOf(k):i+5)%colors.length];
 const bases=new Map(BASE.data.map(r=>[r[1],r[0]]));
 const siteFor=(code,name)=>bases.get(String(code).toUpperCase().trim())||'Sin sede';
+// Conserva el ámbito en la identidad del centro si una carga reutiliza un código entre sedes.
+const centerKey=r=>JSON.stringify([r.site,r.code]);
 const original=[];
 for(const [site,code,name,type,category,account,detail,...vals] of BASE.data)
  vals.forEach((a,i)=>{if(a)original.push({site,code,name,type,category,account,detail,month:BASE.months[i],amount:a/100})});
@@ -245,7 +247,7 @@ function mix(){
  return panel('Composición del costo','Selecciona un componente para filtrarlo',`<div class="mix">${ring}<div class="mix-list">${legend}</div></div>`+(valid?'':'<p class="meta">Hay ajustes netos o un total sin base porcentual. Se muestran importes.</p>'))
 }
 function rank(key){
- const items=group(focusRows,key),max=Math.max(...items.map(x=>Math.abs(x.value)),1),site=key==='site';
+ const items=group(focusRows,key==='code'?centerKey:key),max=Math.max(...items.map(x=>Math.abs(x.value)),1),site=key==='site';
  return panel(site?'Costos por ámbito':'Centros de mayor costo',`Primeros ${Math.min(6,items.length)} de ${num(items.length)} · COP`,items.slice(0,6).map(({key:k,rows,value},i)=>`<button class="rank-row" data-${site?'site':'code'}="${esc(k)}" title="${esc(site?k:rows[0].name)} · ${money(value)}"><span class="title">${esc(site?k:rows[0].name)}</span><span class="rail"><i style="width:${Math.abs(value)/max*100}%;background:${value<0?'#be5536':site?'#2255d8':'#00887f'}"></i></span><strong>${compact(value)}</strong></button>`).join(''),jump(site?'sedes':'centros','Ver todos'))
 }
 const missingNote=()=>{const dates=sorted(focusRows),n=windowMs.length-dates.length;
@@ -257,7 +259,7 @@ function overview(){
 }
 function areaPage(){
  const items=group(focusRows,'site'),t=total(focusRows),cats=unique(focusRows,'category');
- return '<div class="mainstack">'+panel('Comparativo por ámbito','Valores en COP · Selecciona una fila para explorar sus centros.',table(['Sede o ámbito','Centros',...cats,'Total','Peso'],items.map(({key,rows,value})=>[`<button class="dataLink" data-site="${esc(key)}">${esc(key)}</button>`,unique(rows,'code').length,...cats.map(k=>{let a=rows.filter(r=>r.category===k);return a.length?money(total(a)):'—'}),'<b>'+money(value)+'</b>',percent(value,t)]),['Total',unique(focusRows,'code').length,...cats.map(k=>money(total(focusRows.filter(r=>r.category===k)))),money(t),percent(t,t)]))+tip('Un ámbito puede corresponder a una sede, una unidad administrativa o un grupo sin sede específica. Cada registro se cuenta una sola vez. El guion indica que no se registraron valores en el cruce.')+'</div>'
+ return '<div class="mainstack">'+panel('Comparativo por ámbito','Valores en COP · Selecciona una fila para explorar sus centros.',table(['Sede o ámbito','Centros',...cats.map(esc),'Total','Peso'],items.map(({key,rows,value})=>[`<button class="dataLink" data-site="${esc(key)}">${esc(key)}</button>`,unique(rows,'code').length,...cats.map(k=>{let a=rows.filter(r=>r.category===k);return a.length?money(total(a)):'—'}),'<b>'+money(value)+'</b>',percent(value,t)]),['Total',unique(focusRows,'code').length,...cats.map(k=>money(total(focusRows.filter(r=>r.category===k)))),money(t),percent(t,t)]))+tip('Un ámbito puede corresponder a una sede, una unidad administrativa o un grupo sin sede específica. Cada registro se cuenta una sola vez. El guion indica que no se registraron valores en el cruce.')+'</div>'
 }
 function trend(){
  const ms=windowMs,now=series(focusRows),prior=series(refRows,ms.map(prev)),ops=series(focusRows.filter(r=>r.type==='Operativo')),adm=series(focusRows.filter(r=>r.type==='Administrativo'));
@@ -269,7 +271,7 @@ function ledger(center=true){
 }
 function showLedger(){
  const center=page==='centros',t=total(focusRows),norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),q=norm(search);
- const rs=group(focusRows,center?'code':r=>JSON.stringify([r.account||'',r.detail||'',r.category])).filter(item=>{
+ const rs=group(focusRows,center?centerKey:r=>JSON.stringify([r.account||'',r.detail||'',r.category])).filter(item=>{
  const r=item.rows[0];return norm(center?[r.code,r.name,r.site]:[r.category,r.detail,r.account]).includes(q)});
  const name=r=>center?r.name:r.detail||r.category;
  if(sortMode==='asc')rs.reverse();if(sortMode==='name')rs.sort((a,b)=>name(a.rows[0]).localeCompare(name(b.rows[0]),'es'));
@@ -282,8 +284,8 @@ function showLedger(){
 }
 function openDialog(title,html){$('#dialogTitle').textContent=title;$('#dialogContent').innerHTML=html;dlg.showModal();dlg.scrollTop=0}
 function drill(key,isCode){
- const rs=focusRows.filter(r=>isCode?r.code===key:JSON.stringify([r.account||'',r.detail||'',r.category])===key),r=rs[0];if(!r)return;
- const t=total(rs),g=group(rs,isCode?'category':'code');
+ const rs=focusRows.filter(r=>isCode?centerKey(r)===key:JSON.stringify([r.account||'',r.detail||'',r.category])===key),r=rs[0];if(!r)return;
+ const t=total(rs),g=group(rs,isCode?'category':centerKey);
  const amounts=series(rs);
  openDialog(isCode?r.name:(r.detail||r.category),`<div class="mainstack"><p>${esc(isCode?r.site+' · '+r.code:r.account||'Sin cuenta')} · ${range(windowMs)}</p><h2>${money(t)} COP</h2>${table([isCode?'Componente':'Centro','Costo','Participación'],g.map(x=>[esc(isCode?x.key:x.rows[0].name),money(x.value),percent(x.value,t)]))}${table(['Mes','Costo neto'],windowMs.map((m,i)=>[date(m),money(amounts[i])]))}<button class="btn" id="raw">${icon('download')} Descargar detalle CSV</button></div>`);
  $('#raw').onclick=()=>csv('ESE-CEO-detalle-costos',rawTable(rs))
@@ -298,13 +300,13 @@ function unitsTable(){
  const available=focusRows.filter(r=>sourceUnits.has(key(r))),omitted=focusRows.length-available.length;
  if(!available.length)return '<div class="mainstack docs5">'+panel('Falta el volumen de producción','Para calcular el costo registrado por unidad se necesita una cantidad del mismo período, centro y servicio.',`<ol><li>Descarga la plantilla de <a href="#cargar">Cargar archivos</a>.</li><li>Informa el servicio y las unidades producidas una sola vez por mes, sede, centro y servicio. Registra los costos en las filas del mismo grupo.</li><li>Confirma la carga. Aquí verás el importe por unidad y el soporte por mes.</li></ol><div class="fit" style="margin-top:20px"><a class="btn primary" href="#cargar">${icon('upload')} Cargar datos</a><a class="btn" href="#costeo">Costear un servicio</a></div>`)+tip('La serie de costos de la ESE no incluye producción homogénea atribuida a cada centro. Las consultas por sede no se usan como denominador.')+'</div>';
  const summary=group(available,r=>JSON.stringify([r.site,r.code,r.service||''])).map(({rows,value})=>{
-  const vol=[...new Set(rows.map(key))].reduce((acc,k)=>acc+cents(sourceUnits.get(k)),0)/100,r=rows[0];
-  return [r.service||'Sin servicio especificado',r.code,r.site,sorted(rows).length,vol,value,Math.round(value/vol*100)/100]
+  const vol=[...new Set(rows.map(key))].reduce((acc,k)=>acc+sourceUnits.get(k),0),r=rows[0];
+  return [r.service||'Sin servicio especificado',r.code,r.site,sorted(rows).length,vol,value,value>0&&Number.isSafeInteger(vol)&&cents(value)/vol>=0.5?Math.round(cents(value)/vol)/100:null]
  });
  const headings=['Servicio','Centro','Ámbito','Meses','Unidades','Costo COP','COP por unidad'];
  const view=r=>[esc(r[0]),esc(r[1]),esc(r[2]),r[3],num(r[4],Number.isInteger(r[4])?0:2),money(r[5]),'<b>'+money(r[6])+'</b>'];
- const result='<div class="mainstack">'+tip('El importe se divide entre la producción informada del mismo servicio, ámbito, centro y mes. Los períodos se consolidan ponderando por unidades. Verifica que las prestaciones sean homogéneas.'+(state.cat?' Filtro activo de componente. Se presenta únicamente el costo parcial seleccionado.':''),!!state.cat)+(omitted?tip(num(omitted)+' filas sin producción coincidente por '+money(total(focusRows)-total(available))+' quedan fuera del cálculo.',true):'')+panel('Importes por unidad registrada','Antes de la distribución secundaria · '+num(summary.length)+' grupos',table(headings,summary.map(view)),'<button class="btn" id="downloadUnits">Descargar CSV</button>')+'</div>';
- queueMicrotask(()=>{if($('#downloadUnits'))$('#downloadUnits').onclick=()=>csv('ESE-CEO-costos-unitarios',[headings,...summary])});
+ const result='<div class="mainstack">'+tip('El importe se divide entre la producción informada del mismo servicio, ámbito, centro y mes. Los períodos se consolidan ponderando por unidades. Verifica que las prestaciones sean homogéneas. ND indica que el costo no es positivo o que el cálculo excede la precisión admitida.'+(state.cat?' Filtro activo de componente. Se presenta únicamente el costo parcial seleccionado.':''),!!state.cat)+(omitted?tip(num(omitted)+' filas sin producción coincidente por '+money(total(focusRows)-total(available))+' quedan fuera del cálculo.',true):'')+panel('Importes por unidad registrada','Antes de la distribución secundaria · '+num(summary.length)+' grupos',table(headings,summary.map(view)),'<button class="btn" id="downloadUnits">Descargar CSV</button>')+'</div>';
+ queueMicrotask(()=>{if($('#downloadUnits'))$('#downloadUnits').onclick=()=>csv('ESE-CEO-costos-unitarios',[headings,...summary.map(r=>r.map(v=>v??"ND"))])});
  return result
 }
 
@@ -342,7 +344,7 @@ function help(){
  ${panel('Costeo de servicios','',`<p>En <a href="#evento">Venta por evento</a> compara el costo de Comercial con el precio sugerido de 2027. Una modalidad mixta exige validar la cobertura con la EPS. Estas simulaciones no cambian el P&amp;G.</p><p>En <a href="#costeo">Costo del mes</a>, selecciona sede, centro y período. Se suman todos los componentes de la base activa, sin filtros del tablero. Si el archivo incluye servicio y producción, se obtiene el costo por unidad del grupo exacto. En su ausencia, completa el volumen homogéneo del período. Las ediciones de esta vista son temporales.</p><p>Para un CUPS específico sin costeo propio, informa la participación documentada en el centro y sus unidades. Algunas ecografías y consultas del CAIMI permiten consultar los registros RIPS como referencia de actividad. Valida su correspondencia y la base de reparto. La modalidad Referencia 2027 permite consultar la hoja PORTAFOLIO POR SEDES localmente durante esta sesión. El simulador avanzado conserva escenarios de planeación y sensibilidad.</p>`)}
  ${panel('Ventas y resultados','',`<p>En <a href="#resultados">Ventas y resultados</a> revisa la información institucional y sus cortes. La serie mensual de costos se calcula con todos los registros de la base activa. Cambiar los filtros del BI no modifica ese cálculo. Las cargas locales sustituyen o agregan los meses que confirmes.</p>`)}
  ${panel('Cobertura del portafolio 2027','',`<p>Abre <a href="#cobertura">Cobertura 2027</a> para revisar cuántos procedimientos tienen costo positivo por sede, servicio y modalidad. La referencia comercial es independiente de los registros mensuales y no se modifica al cargar archivos. Los filtros y las descargas de esta vista operan únicamente sobre conteos.</p>`)}
- ${panel('Lectura de las cifras','',`<p>La serie de referencia se deriva de los archivos agregados costos.csv y control_costos.csv de la Fase II V4. Cubre enero de 2024 a septiembre de 2026. Cada mes se utiliza una vez. Los importes se suman por centavos y se redondean solo al mostrarlos.</p><p>El grupo identifica centros operativos o administrativos. El ámbito corresponde a la clasificación del centro en la fuente y puede incluir agrupaciones administrativas o extramurales. La selección inicial abarca toda la E.S.E., incluidos los centros administrativos y demás ámbitos de la serie. CAIMI identifica una sede. La red de 14 sedes agrupa los centros operativos de ${[...network14].sort((a,b)=>a.localeCompare(b,'es')).join(', ')}. Las siete sedes principales son ${BASE.primary.join(', ')}.</p><p>Los componentes son mano de obra, gastos generales, consumo, activos fijos y dispensación. Se presentan saldos antes del reparto secundario. No se calcula un resultado neto a partir de las facturas de cápita.</p><p>ND indica que falta un registro o una base de comparación válida. Una variación porcentual requiere un valor anterior positivo y el mismo alcance. Los cambios de codificación o del número de centros también afectan la evolución.</p>`)}
+ ${panel('Lectura de las cifras','',`<p>La serie de referencia se deriva de los archivos costos.csv y control_costos.csv del anexo de series de la Fase II. Cubre enero de 2024 a septiembre de 2026. Cada mes se utiliza una vez. Los importes se suman por centavos y se redondean solo al mostrarlos.</p><p>El grupo identifica centros operativos o administrativos. El ámbito corresponde a la clasificación del centro en la fuente y puede incluir agrupaciones administrativas o extramurales. La selección inicial abarca toda la E.S.E., incluidos los centros administrativos y demás ámbitos de la serie. CAIMI identifica una sede. La red de 14 sedes agrupa los centros operativos de ${[...network14].sort((a,b)=>a.localeCompare(b,'es')).join(', ')}. Las siete sedes principales son ${BASE.primary.join(', ')}.</p><p>Los componentes son mano de obra, gastos generales, consumo, activos fijos y dispensación. Se presentan saldos antes del reparto secundario. No se calcula un resultado neto a partir de las facturas de cápita.</p><p>ND indica que falta un registro o una base de comparación válida. Una variación porcentual requiere un valor anterior positivo y el mismo alcance. Los cambios de codificación o del número de centros también afectan la evolución.</p>`)}
  ${panel('Uso local y protección de la información','',`<p>Al confirmar se guardan los campos de análisis en el perfil del navegador, sin subirlos a GitHub ni al tablero gerencial. El archivo original no se archiva. Los escenarios de simulación siguen siendo temporales. Usa únicamente datos agregados, sin información personal, clínica ni reservada. El almacenamiento no está cifrado por el aplicativo y puede ser accesible desde otras páginas del mismo dominio o por personas que usen tu perfil.</p><p>Usa el mismo enlace y perfil del navegador para recuperar la base al volver. En modo privado, la información puede perderse al cerrar. Para trabajar sin conexión, abre index.html desde una copia extraída del paquete completo. El almacenamiento sin conexión depende del navegador y no se comparte con la web. El enlace al tablero gerencial requiere conexión.</p><div class="fit" style="margin-top:16px"><a href="LICENSE-SHEETJS.txt">SheetJS CE</a><a href="LICENCIA-ICONOS.txt">Iconos Lucide</a></div>`)}
  </div>`
 }
@@ -351,7 +353,7 @@ function excel(){
  const wb=XLSX.utils.book_new();
  const add=(name,arr,widths)=>{const sheet=XLSX.utils.aoa_to_sheet(arr);sheet['!cols']=widths.map(wch=>({wch}));if(arr.length>1)sheet['!autofilter']={ref:sheet['!ref']};XLSX.utils.book_append_sheet(wb,sheet,name)};
  add('Registro',rawTable(focusRows),[13,18,42,26,19,27,21,17,47,30,15]);
- const codeTable=group(focusRows,'code').map(({key,rows,value})=>[key,rows[0].name,rows[0].site,rows[0].type,sorted(rows).length,value]);
+ const codeTable=group(focusRows,centerKey).map(({rows,value})=>[rows[0].code,rows[0].name,rows[0].site,rows[0].type,sorted(rows).length,value]);
  add('Centros',[['Código','Centro','Ámbito','Grupo','Meses','Costo en COP'],...codeTable],[17,48,28,21,12,25]);
  add('Serie mensual',[['Mes','Costo en COP','Centros'],...group(focusRows,'month').sort((a,b)=>a.key.localeCompare(b.key)).map(v=>[v.key,v.value,unique(v.rows,'code').length])],[16,23,15]);
  const whole=['control','ayuda','cargar'].includes(page);add('Alcance',[['Filtro','Valor'],['Entidad','E.S.E. Carmen Emilia Ospina'],['Base',source],['Período',range(windowMs)],['Ámbito',whole?'Toda la E.S.E.':state.site==='__red14'?'Red de 14 sedes':state.site==='__seven'?'Siete sedes principales':state.site||'Toda la E.S.E.'],['Grupo',whole?'Todos':state.type||'Todos'],['Componente',whole?'Todos':state.cat||'Todos'],['Costo registrado COP',total(focusRows)],['Método','Registro antes de distribución secundaria. Sin escenarios.']],[22,70]);

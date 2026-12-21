@@ -11,7 +11,8 @@ const initial=()=>({tab:'mes',site:'',month:'',code:'',service:'',cups:'',scope:
 let s=initial(),catalog=[],fromCover=false,pickSvc='',host,ctx,records,exportRows,exportName,entries=null;
 const esc=x=>ctx.esc(x);
 const money=x=>x==null?'Sin dato':ctx.money(x);
-const cents=x=>Math.round(x*100);
+const cents=x=>Math.round(Number(x+'e2')||x*100);
+const unitCost=(amount,units)=>Math.round(amount/units)/100;
 const attr=(name)=>host.querySelector('[data-r="'+name+'"]');
 const field=(key,title,items,val=s[key])=>`<label>${title}<select data-r="${key}">${items.map(([v,n])=>`<option value="${esc(v)}" ${v===val?'selected':''}>${esc(n)}</option>`).join('')}</select></label>`;
 const inp=(key,title,ph,max,step='0.01',min=step,locked=false)=>`<label>${title}<input data-r="${key}" type="number" inputmode="${step==='1'?'numeric':'decimal'}" min="${min}" max="${max}" step="${step}" value="${esc(s[key])}" placeholder="${esc(ph)}" required ${locked?'readonly':''}></label>`;
@@ -77,7 +78,7 @@ function quickPanel(){
  const examples=!per&&candidates.length?'<div class="rq-examples">'+candidates.filter(([,item])=>item.meses[s.month]).slice(0,2).map(([k,item])=>'<button type="button" title="'+esc(item.nombre)+'" data-example="'+k+'">'+k+' · '+item.nombre.replace('Ecografía de ','').replace('Ecografía ','')+' · '+cifra(item.meses[s.month])+' '+item.serie+'</button>').join('')+'</div>':'';
  const picked=`<div class="rq-fields rq-loc">${fields}</div>${summary}${choices?'<div class="rq-wide">'+choices+examples+'</div>':''}<div class="rq-fields rq-inputs">${own}${volField}${shareField}</div>${context}`;
  const series=within.filter(x=>x.code===s.code&&x.service===s.service&&x.month<=s.month).slice(0,6);
- const trend=series.length>1?`<details class="panel rq-history"><summary>Últimos ${series.length} meses con registro · ${esc(r.code)}</summary><p class="cs-copy">Solo se calculan costos unitarios de los meses con producción en la base. Los datos que escribas arriba corresponden únicamente al ejercicio actual.</p><div class="cs-scroll" tabindex="0" role="region" aria-label="Serie de costos"><table><thead><tr><th>Período</th><th>Costo registrado</th><th>Producción</th><th>Costo por unidad</th></tr></thead><tbody>${series.map(x=>`<tr><th scope="row">${fecha(x.month)}</th><td>${money(x.amount/100)}</td><td>${cifra(x.units)}</td><td>${x.count===1&&x.amount>0?money(x.amount/100/x.units):'ND'}</td></tr>`).join('')}</tbody></table></div></details>`:'';
+ const trend=series.length>1?`<details class="panel rq-history"><summary>Últimos ${series.length} meses con registro · ${esc(r.code)}</summary><p class="cs-copy">Solo se calculan costos unitarios de los meses con producción en la base. Los datos que escribas arriba corresponden únicamente al ejercicio actual.</p><div class="cs-scroll" tabindex="0" role="region" aria-label="Serie de costos"><table><thead><tr><th>Período</th><th>Costo registrado</th><th>Producción</th><th>Costo por unidad</th></tr></thead><tbody>${series.map(x=>`<tr><th scope="row">${fecha(x.month)}</th><td>${money(x.amount/100)}</td><td>${cifra(x.units)}</td><td>${x.count===1&&x.amount>0?money(unitCost(x.amount,x.units)):'ND'}</td></tr>`).join('')}</tbody></table></div></details>`:'';
  const method=`<details class="panel rq-history"><summary>Fuentes y método de cálculo</summary><p class="cs-copy">La base activa aporta todos los componentes del mismo mes, sede, centro y servicio. El cálculo se realiza antes de distribuir apoyos. Se conservan ajustes negativos. Si el total no es positivo, revisa el centro antes de obtener un costo por unidad. Los filtros de otras vistas no se aplican aquí.</p><p class="cs-copy">El costo medio mensual es el costo registrado dividido por las unidades homogéneas. Para una prestación específica, primero se multiplica el costo por el porcentaje asignado. El resultado se redondea a centavos y se divide por las unidades de esa prestación. Los importes son COP.</p><p class="cs-copy">En el CAIMI se ofrecen referencias de actividad por código para Imagenología y Consulta Externa. Se utilizan los RIPS AP y AC de la sede 34, con fecha observada desde enero de 2025 hasta septiembre de 2026. Solo se muestran grupos de al menos diez registros. Valida la relación entre el servicio y el centro. La cantidad de registros no equivale necesariamente a producción certificada.</p><p class="cs-copy">El cálculo excluye tarifas, recaudo y facturación. Las ediciones manuales permanecen en la vista actual. Para guardar el volumen en la base, incorpora la producción una sola vez por mes, centro, sede y servicio mediante <a href="#cargar">Cargar archivos</a>.</p></details>`;
  return `<div class="rq-layout"><section class="panel">${step('1','Selecciona el servicio')}${picked}</section><section class="panel rq-result">${step('2','Costo por unidad')}<div id="rq-live" role="status" aria-live="polite"></div><div class="rq-actions">${btn('export',ctx.icon('download')+' Descargar cálculo',true)}${btn('clear','Restablecer')}</div><h3>Composición del mes</h3>${breakdown}<p class="cs-copy">${esc(name)} · ${fecha(s.month)} · Antes del reparto secundario.</p></section></div>${trend}${method}`;
 }
@@ -92,7 +93,8 @@ function compute(){
  else if(p&&(!p.validity.valid||!(+s.share>0)))warning='Indica el porcentaje asignado a la prestación, entre 0 y 100, mayor que cero.';
  if(r.count>1)warning='Hay más de una cifra de producción. Revisa el archivo de origen.';
  if(r.amount<=0)warning='El costo no es positivo. Revisa el saldo del centro antes de calcular.';
- const fraction=p?Number(s.share)/100:1,assigned=Math.round(r.amount*fraction)/100,units=Number(s.units),unit=assigned/units;
+ const share=p?Math.round(Number(s.share)*1e4):1e6,assignedC=Math.floor(r.amount/1e6)*share+Math.round((r.amount%1e6)*share/1e6);
+ const assigned=assignedC/100,units=Number(s.units),unit=unitCost(assignedC,units);
  if(!warning&&(!Number.isSafeInteger(cents(unit))||unit<0.005))warning='Revisa el volumen y la asignación. El resultado está fuera de la precisión admitida.';
  const calculated=r.count===1?'Según producción registrada':p?'Estimación por prestación':'Estimación por volumen';
  const info=r.count?'Unidades registradas':s.via?'Registros RIPS '+s.via:'Volumen ingresado';
@@ -134,22 +136,29 @@ function choices(reset){
  const box=host.querySelector('#rq-choices');exportRows=null;
  if(!found.length){box.innerHTML=hint('No hay coincidencias. Prueba otro código, nombre o sede.',true);return}
  if(reset||!found.some(r=>r.code===s.catalogCode))s.catalogCode=found[0].code;
- box.innerHTML=`<div class="rq-fields rq-catalog">${field('catalogCode','CUPS · '+cifra(found.length)+' coincidencias',found.map(r=>[r.code,r.code+' · '+r.name]))}${inp('q','Unidades previstas','Cantidad',1e6,'1')}</div><div id="rq-quote" role="status"></div><div class="rq-actions">${btn('export',ctx.icon('download')+' Descargar cálculo',true)}</div>`;
+ box.innerHTML=`<div class="rq-fields rq-catalog">${field('catalogCode','CUPS · '+cifra(found.length)+' coincidencias',found.map(r=>[r.code,r.code+' · '+r.name]))}${inp('q','Unidades previstas','Cantidad',1e6,'1')}</div><div id="rq-ack"></div><div id="rq-quote" role="status"></div><div class="rq-actions">${btn('export',ctx.icon('download')+' Descargar cálculo',true)}</div>`;
  quote()
 }
 function quote(){
  const item=catalog.find(r=>r.site===s.catalogSite&&r.code===s.catalogCode);
+ const verify=host.querySelector('#rq-ack'),verified=verify.querySelector('input');
+ if(item.mode!=='EVENTO'&&item.sale!=null){
+  if(verified?.dataset.rcValidated!==item.code)verify.innerHTML='<label class="rq-hint rq-warn rq-auth"><input type="checkbox" data-rc-validated="'+esc(item.code)+'">Confirmo que este CUPS tiene pago adicional pactado y queda fuera de la cápita y de los paquetes aplicables.</label>'
+ }else verify.replaceChildren();
  const q=Number(s.q),ok=attr('q').validity.valid&&item.cost!=null;
  const c=ok?item.cost*q:null;
  const notes='Referencia de la propuesta 2027. El volumen es un supuesto. Verifica metodología, vigencia y disponibilidad antes de usarla en una negociación.';
  host.querySelector('#rq-quote').innerHTML=`<h3>${esc(item.site)} · ${item.code} · ${esc(item.name)}</h3><div class="rq-fields"><section class="rq-hero"><span>Costo de referencia por unidad</span><strong>${item.cost?money(item.cost/100):'Por validar'}</strong><small>Proyección 2027 · J${item.row}</small></section><section class="rq-hero"><span>Costo para el volumen indicado</span><strong>${ok?money(c/100):'Pendiente'}</strong><small>${ok?cifra(q)+' unidades · COP':'Completa los datos'}</small></section></div>${hint(!item.cost?'No hay costo positivo en el archivo. Solicita una referencia validada a Costos.':!ok?'El volumen debe ser un entero de 1 a 1.000.000.':notes,!ok)}`;
  if(item.sale!=null){
-  const mix=item.mode!=='EVENTO';
-  host.querySelector('#rq-quote').insertAdjacentHTML('beforeend',`<div class="rq-fields"><section class="rq-hero"><span>Venta sugerida por evento</span><strong>${money(item.sale/100)}</strong><small>Proyección 2027 · K${item.row}</small></section><section class="rq-hero"><span>Diferencia por unidad</span><strong>${item.cost?money((item.sale-item.cost)/100):'Pendiente'}</strong><small>Precio menos costo</small></section></div>${ok?'<p>Para '+cifra(q)+' unidades · Venta '+money(item.sale*q/100)+' · Diferencia '+money((item.sale-item.cost)*q/100)+'</p>':''}${hint(mix?'Cobertura por validar. Aplicar un precio por evento solo si el acuerdo permite el cobro separado de la cápita.':'Validar el reconocimiento con la EPS. La diferencia no es utilidad neta.',mix)}`)
+  const mix=item.mode!=='EVENTO',eligible=!mix||host.querySelector('[data-rc-validated]')?.checked;
+  host.querySelector('#rq-quote').insertAdjacentHTML('beforeend',`<div class="rq-fields"><section class="rq-hero"><span>Venta sugerida por evento</span><strong>${money(item.sale/100)}</strong><small>Proyección 2027 · K${item.row}</small></section><section class="rq-hero"><span>Diferencia por unidad</span><strong>${item.cost?money((item.sale-item.cost)/100):'Pendiente'}</strong><small>Precio menos costo</small></section></div>${ok&&eligible?'<p>Para '+cifra(q)+' unidades · Venta '+money(item.sale*q/100)+' · Diferencia '+money((item.sale-item.cost)*q/100)+'</p>':''}${hint(!eligible?'La venta del volumen queda pendiente hasta confirmar el pago separado. El costo se puede calcular y descargar.':mix?'Pago separado confirmado por el usuario para este ejercicio. La diferencia no es utilidad neta.':'Validar el reconocimiento con la EPS. La diferencia no es utilidad neta.',!eligible)}`)
  }
  host.querySelector('[data-rc="export"]').disabled=!ok;
  exportRows=ok?[['Proyección 2027','Referencia de costo, COP'],['Sede',item.site],['CUPS',item.code],['Servicio',item.name],['Costo por unidad',item.cost/100],['Volumen previsto',q],['Costo previsto',c/100],['Soporte','PORTAFOLIO POR SEDES · J'+item.row],['Alcance',notes]]:null;
- if(exportRows&&item.sale)exportRows.push(['Precio sugerido por evento',item.sale/100],['Modalidad por validar',item.mode],['Venta del volumen',item.sale*q/100],['Diferencia de referencia',(item.sale-item.cost)*q/100]);
+ if(exportRows&&item.sale){
+  const eligible=item.mode==='EVENTO'||host.querySelector('[data-rc-validated]')?.checked;
+  exportRows.push(['Precio sugerido por evento',item.sale/100],['Modalidad',item.mode||'Por confirmar'],['Cobertura',!eligible?'Pago separado pendiente de validar':item.mode==='EVENTO'?'Evento sujeto a acuerdo':'Pago separado confirmado por el usuario'],['Venta del volumen',eligible?item.sale*q/100:'ND'],['Diferencia de referencia',eligible?(item.sale-item.cost)*q/100:'ND']);
+ }
  exportName='ESE-CEO-referencia-'+item.code;
 }
 function parseCatalog(buf){
@@ -171,13 +180,13 @@ function parseCatalog(buf){
   if(!site||!/^[0-9A-Z]{6}$/.test(code)||!name||name.length>350)throw Error('Verifica sede, CUPS y nombre en la fila '+row+'.');
   if(price!=null&&price!==''&&(!Number.isFinite(price)||price<0||price>5e7))throw Error('Revisa el costo numérico de la fila '+row+'.');
   const cost=price?cents(price)||null:null,k=site+'|'+code,prior=mapped.get(k);
-  if(prior){
-   if(prior.name!==name||prior.cost!==cost)throw Error('El mismo par sede y CUPS trae valores distintos en las filas '+prior.row+' y '+row+'.');
-   continue
-  }
   const kprice=read('K'+row);
   const sale=norm(read('K1')).startsWith('PRECIO DE VENTA SUGERIDO PARA 2027')&&Number.isFinite(kprice)&&kprice>0&&kprice<=5e7?cents(kprice):null;
   const mode=norm(read('S'+row));
+  if(prior){
+   if(prior.name!==name||prior.cost!==cost||prior.sale!==sale||prior.mode!==mode)throw Error('El mismo par sede y CUPS trae valores distintos en las filas '+prior.row+' y '+row+'.');
+   continue
+  }
   mapped.set(k,{site,code,name,cost,row,sale,mode})
  }
  if(!mapped.size)throw Error('La hoja no contiene referencias.');
@@ -194,9 +203,12 @@ async function loadCatalog(input){
   const buf=await file.arrayBuffer();
   if(!target.isConnected)return;
   const updated=parseCatalog(buf);
-  try{window.EventoESE.useSheet(buf)}catch{window.EventoESE.clear()}catalog=updated;s.term='';s.q='1';s.catalogSite=catalog.some(x=>x.site===s.site)?s.site:catalog[0].site;
+  let mismatch=false;
+  try{window.EventoESE.useSheet(buf)}catch{window.EventoESE.clear();mismatch=true}catalog=updated;s.term='';s.q='1';s.catalogSite=catalog.some(x=>x.site===s.site)?s.site:catalog[0].site;
   s.catalogCode=s.cups||'881302';
-  draw();attr('term')?.focus({preventScroll:true})
+  draw();
+  if(mismatch)host.querySelector('#rq-message').innerHTML=hint('Este libro sirve como referencia de costos. No cumple la validación completa de los 62 CUPS de la propuesta. Venta por evento conserva el escenario institucional original.',true);
+  attr('term')?.focus({preventScroll:true})
  }catch(e){
   const safe=/^(Usa |El catálogo|Revisa |Verifica |El mismo par|La hoja no)/.test(e.message);
   show(safe?e.message:'No se pudo leer el libro. Comprueba el formato y los valores guardados en Excel.',true)
@@ -257,7 +269,7 @@ function mount(root,context){
   compute()
  });
  host.addEventListener('change',event=>{
-  const el=event.target,key=el.dataset.r;if(!key)return;
+  const el=event.target,key=el.dataset.r;if(el.hasAttribute('data-rc-validated')){quote();return}if(!key)return;
   if(key==='catalog')return void loadCatalog(el);
   if(key==='catalogSite'){s.catalogSite=el.value;s.term='';attr('term').value='';choices(true);return}
   if(key==='catalogCode'){s.catalogCode=el.value;quote();return}

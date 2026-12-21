@@ -1,6 +1,6 @@
-# BI de costos de la E.S.E. Carmen Emilia Ospina · 1.5
+# BI de costos de la E.S.E. Carmen Emilia Ospina · 1.6
 
-[Entrar al BI de costos](https://casz56.github.io/CAIMI_Costos/?v=1.5#bi) · [Ventas y resultados](https://casz56.github.io/CAIMI_Costos/?v=1.5#resultados) · [Control de datos](https://casz56.github.io/CAIMI_Costos/?v=1.5#control) · [Tablero gerencial](https://casz56.github.io/CAIMI_Fase_II_1048/?v=9#junta)
+[Entrar al BI de costos](https://casz56.github.io/CAIMI_Costos/?v=1.6#bi) · [Ventas y resultados](https://casz56.github.io/CAIMI_Costos/?v=1.6#resultados) · [Control de datos](https://casz56.github.io/CAIMI_Costos/?v=1.6#control) · [Tablero gerencial](https://casz56.github.io/CAIMI_Fase_II_1048/?v=10#junta)
 
 El alcance predeterminado es **Toda la E.S.E.** Abarca las 14 sedes, los demás centros operativos, las áreas administrativas y los ámbitos extramurales registrados. El filtro **Red de 14 sedes** limita el cálculo a los centros operativos de dichas sedes. **Siete sedes principales** toma solo el grupo de comparación. El CAIMI es una de las sedes de la institución.
 
@@ -8,11 +8,11 @@ La serie de referencia incluye 33 meses de costos agregados de la Fase II, desde
 
 ## Venta por evento
 
-[Propuesta de servicios del CAIMI](https://casz56.github.io/CAIMI_Costos/?v=1.5#evento). El escenario de referencia comprende diez estudios adicionales de abdomen total y diez de vías urinarias en un mes. Los costos y precios por código se consultan localmente con la Proyección 2027. La hoja PORTAFOLIO POR SEDES contiene costo en J, precio de venta sugerido en K y modalidad institucional en S. La cifra por evento requiere validar alcance, demanda, agenda y acuerdo con el pagador.
+[Propuesta de servicios del CAIMI](https://casz56.github.io/CAIMI_Costos/?v=1.6#evento). El escenario de referencia comprende diez estudios adicionales de abdomen total y diez de vías urinarias en un mes. Los costos y precios por código se consultan localmente con la Proyección 2027. La hoja PORTAFOLIO POR SEDES contiene costo en J, precio de venta sugerido en K y modalidad institucional en S. La cifra por evento requiere validar alcance, demanda, agenda y acuerdo con el pagador.
 
 ## Ventas y resultados
 
-Consulta los períodos y fuentes disponibles en [Ventas y resultados](https://casz56.github.io/CAIMI_Costos/?v=1.5#resultados). Los costos se agregan por mes y ámbito sobre la base activa, sin tomar filtros de otras vistas. Las cargas de costos confirmadas sustituyen o agregan períodos completos según la opción elegida. Los escenarios del simulador quedan fuera de estos totales.
+Consulta los períodos y fuentes disponibles en [Ventas y resultados](https://casz56.github.io/CAIMI_Costos/?v=1.6#resultados). Los costos se agregan por mes y ámbito sobre la base activa, sin tomar filtros de otras vistas. Las cargas de costos confirmadas sustituyen o agregan períodos completos según la opción elegida. Los escenarios del simulador quedan fuera de estos totales.
 
 En **Cargar ventas reconocidas**, descarga la plantilla y prepara tres columnas en ese orden. Usa **Mes** en formato AAAA-MM, **Sede** según el listado de la base activa y **Ventas netas reconocidas COP** sin separadores de miles, con hasta dos decimales. Usa un único importe mensual validado por sede. Un cero explícito es válido, un dato omitido sigue ausente y los ajustes pueden ser negativos. Excluye datos individuales, facturación bruta, recaudos y acumulados. No distribuyas cápita sin soporte institucional.
 
@@ -20,7 +20,7 @@ Revisa la vista previa. Si ya existe un importe distinto para el mismo mes y sed
 
 ## Costeo de servicios
 
-[Costear un servicio](https://casz56.github.io/CAIMI_Costos/?v=1.5#costeo). El asistente consulta la base activa completa, con controles propios de sede, mes, centro y servicio. Si una carga contiene producción, escoge inicialmente el último grupo con unidades. En la serie de referencia muestra como punto de partida Imagenología del CAIMI, una sede de la red. Los demás centros están disponibles en el selector.
+[Costear un servicio](https://casz56.github.io/CAIMI_Costos/?v=1.6#costeo). El asistente consulta la base activa completa, con controles propios de sede, mes, centro y servicio. Si una carga contiene producción, escoge inicialmente el último grupo con unidades. En la serie de referencia muestra como punto de partida Imagenología del CAIMI, una sede de la red. Los demás centros están disponibles en el selector.
 
 - **Costo del mes** suma en centavos los componentes del mismo grupo. Divide el costo registrado por la producción informada. Si falta producción, introduce el volumen validado de unidades homogéneas. Para un CUPS sin costo desagregado, especifica la participación sustentada en el costo del centro y el volumen. Las referencias RIPS de la sede CAIMI son conteos agregados AC o AP de 2025 y 2026 al corte con diez o más registros. No representan una conciliación con el centro. Todas las estimaciones son anteriores al reparto secundario.
 - **Referencia 2027** consulta opcionalmente la hoja PORTAFOLIO POR SEDES de la Proyección 2027. Busca la sede y el CUPS. Solo se conserva en memoria de esta página las referencias de costo y precio sugerido, sin tarifas ni información de pagadores. El catálogo desaparece al recargar. Los importes vacíos o en cero quedan pendientes.
@@ -30,7 +30,7 @@ En el costeo, las ediciones manuales y escenarios son temporales. Solo las carga
 
 ## Cobertura de costos de 2027
 
-[Consultar la propuesta comercial](https://casz56.github.io/CAIMI_Costos/?v=1.5#cobertura). El frente G14 reúne 2.154 combinaciones de sede y código CUPS en 14 sedes. El módulo permite filtrar por sede, servicio, modalidad, referencias pendientes y preselección del CAIMI. Las descargas contienen conteos agregados y quedan separadas de la base contable. La ficha metodológica explica el tratamiento de duplicados, las referencias sin costo positivo y el cruce por código de servicio.
+[Consultar la propuesta comercial](https://casz56.github.io/CAIMI_Costos/?v=1.6#cobertura). El frente G14 reúne 2.154 combinaciones de sede y código CUPS en 14 sedes. El módulo permite filtrar por sede, servicio, modalidad, referencias pendientes y preselección del CAIMI. Las descargas contienen conteos agregados y quedan separadas de la base contable. La ficha metodológica explica el tratamiento de duplicados, las referencias sin costo positivo y el cruce por código de servicio.
 
 La URL de GitHub Pages se conserva para mantener la continuidad de las cargas de las versiones anteriores. En el mismo origen y perfil del navegador se recuperan los meses ya guardados. Los CSV de costos anteriores mantienen su compatibilidad.
 
