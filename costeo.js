@@ -141,10 +141,10 @@ function dist(root,ctx,g){
 }
 
 const offerings=[
- ['881302','Ecografía de abdomen total',354956],['881332','Ecografía de vías urinarias',214902],
- ['881432','Ecografía obstétrica transvaginal',187332],['881401','Ecografía pélvica ginecológica transvaginal',124958],
- ['881431','Ecografía obstétrica transabdominal',120240],['890250','Ginecobstetricia, primera vez',79042],
- ['890283','Pediatría, primera vez',79000],['890383','Pediatría, control',87400],
+ ['881302','Ecografía de abdomen total'],['881332','Ecografía de vías urinarias'],
+ ['881432','Ecografía obstétrica transvaginal'],['881401','Ecografía pélvica ginecológica transvaginal'],
+ ['881431','Ecografía obstétrica transabdominal'],['890250','Ginecobstetricia, primera vez'],
+ ['890283','Pediatría, primera vez'],['890383','Pediatría, control'],
  ['890350','Ginecobstetricia, control'],['','Medicina Familiar'],['','Medicina Interna'],['','Psicología'],
  ['','Medicina general'],['','Urgencias'],['','Hospitalización · día cama'],['','Laboratorio · prueba'],
  ['','Imágenes · estudio'],['','Otra prestación']
@@ -162,8 +162,8 @@ const fields=[
 ];
 const include=(k,mode)=>mode===0?!['people','fee'].includes(k):mode===1?!['price','net'].includes(k):!['price','net','people','fee','loss','inv'].includes(k);
 const serviceName=j=>offerings[j].slice(0,2).filter(Boolean).join(' · ');
-function preset(j=0,mode=0,blank=false){
- const sample={q:8,avail:10,h:4,min:24,use:100,rate:120000,addh:4,mat:j<5?15000:5000,variable:0,direct:60000,fix:60000,pool:0,own:1,den:1,ind:0,loss:0,inv:0,price:offerings[j][2]??'',net:90,people:0,fee:0,shock:10};
+function preset(j=0,mode=2,blank=false){
+ const sample={q:8,avail:10,h:4,min:24,use:100,rate:120000,addh:4,mat:j<5?15000:5000,variable:0,direct:60000,fix:60000,pool:0,own:1,den:1,ind:0,loss:0,inv:0,price:'',net:100,people:0,fee:0,shock:10};
  const vals=Object.fromEntries(fields.map(([k])=>[k,blank?'':String(sample[k])]));
  return {j,mode,vals,blank,modified:false,ref:null,title:'',unit:0};
 }
@@ -230,7 +230,7 @@ function resultsHTML(s,output){
 function scenarioFile(s){
  const output=result(s),reference=s.ref;
  return [
-  ['Simulación mensual en COP',s.title||serviceName(s.j)],['Servicio',serviceName(s.j)],['Modalidad',modes[s.mode]],['Datos',s.modified?'Supuestos del usuario para validar':'Ejemplo ilustrativo V4'],
+  ['Simulación mensual en COP',s.title||serviceName(s.j)],['Servicio',serviceName(s.j)],['Modalidad',modes[s.mode]],['Datos',s.modified?'Supuestos editados para validar':s.blank?'Modelo manual':'Ejemplo ilustrativo'],
   ...(reference?[['Apoyo tomado como referencia',reference.name],['Mes del apoyo',reference.month],['Fuente',reference.source],['Componentes',reference.categories]]:[]),
   ['Unidad del inductor',basis[s.unit]],...fields.filter(([k])=>include(k,s.mode)).map(([k,t])=>[t,output.x[k]]),
   ...(s.items?[['Desglose por atención','Cantidad','Precio (COP)','Costo (COP)'],...s.items.map(row=>[row.name,+row.qty,+row.price,itemCost(row)])]:[]),
@@ -264,19 +264,19 @@ function materials(s){
 }
 function simulation(root,ctx,g){
  if(!sim)sim=preset();
- const s=sim,m=s.mode,canSample=!!offerings[s.j][2];
+ const s=sim,m=s.mode,canSample=s.j<8;
  const picker=select('service','Servicio o unidad',offerings.map((v,j)=>opt(j,serviceName(j),s.j)).join(''));
  const mode=select('mode','Modalidad del escenario',modes.map((v,i)=>opt(i,v,m)).join(''));
  const cells=(start,end)=>fields.slice(start,end).filter(([k])=>include(k,m)).map(([k,t,max,step,min])=>field(k,t,s.vals[k],max,step,min)).join('');
  const block=(index,title,tipText,html)=>`<section class="panel"><h2><i class="cs-index">${index}</i>${title}</h2>
  <p class="cs-copy">${tipText}</p><div class="cs-grid">${html}</div>${index==='2'?'<div id="cs-materials">'+materials(s)+'</div>':''}</section>`;
- const refBox=g.length?`<details class="cs-ref"><summary>Consultar un centro del filtro</summary>
- <p class="cs-copy">Puedes sustituir el apoyo por el valor filtrado de un centro en un mes. Verifica que el centro actúe como apoyo y que sus componentes no estén ya incluidos en los directos.</p>
+ const refBox=g.length?`<details class="cs-ref"><summary>Consultar un centro de la base</summary>
+ <p class="cs-copy">Puedes sustituir el apoyo por el valor de un centro en un mes. Verifica que el centro actúe como apoyo y que sus componentes no estén ya incluidos en los directos.</p>
  ${select('center','Centro de referencia',g.map((z,i)=>opt(i,cname(z),0)).join(''))}<div class="cs-refrow">${select('month','Mes de referencia','')}<div id="cs-amount"></div></div>
  ${button('copy','Usar como apoyo del mes')}</details>`:tip('El filtro no contiene centros para usar como referencia. El cálculo manual permanece disponible.');
  root.innerHTML=`<div class="cs-stack">
  <section class="panel"><div class="cs-chooser">${picker}${mode}${canSample?button('sample','Restablecer ejemplo'):''}${button('clear','Limpiar')}</div>
- <p class="cs-copy">Modelo mensual en pesos colombianos. Los ocho ejemplos del portafolio V4 suponen un bloque de cuatro horas en el mes. Cambiar de servicio inicia otro ejercicio. Guarda antes el que quieras comparar.</p></section>
+ <p class="cs-copy">Modelo mensual en COP. Los ocho ejemplos de cuatro horas usan recursos ilustrativos. Ingresa el precio y valida el porcentaje reconocido si eliges pago por evento. Cambiar de servicio inicia otro ejercicio. Guarda antes el que quieras comparar.</p></section>
  <div class="cs-two"><div class="cs-stack" id="cs-fields">
  <div class="cs-shortcut"><div><small>Costo unitario</small><b id="cs-now"></b></div>${button('results','Ver resultados ↓')}</div>${
   block('1','Demanda y productividad','Usa unidades homogéneas, por ejemplo consultas, pruebas o días cama. Las horas corresponden al profesional que limita la capacidad.',cells(0,5))}${
@@ -319,7 +319,7 @@ function simulation(root,ctx,g){
  function update(){
   const live=q('#cs-live'),detail=q('#cs-detail');
   q('#cs-status').textContent=s.modified?'Supuestos editados':s.blank?'Modelo manual':'Ejemplo ilustrativo';
-  q('#cs-refused').innerHTML=s.ref?tip('Apoyo de referencia · '+e(s.ref.name)+' · '+e(s.ref.month)+' · '+cop(s.ref.value)+'. Se usó el filtro al momento de copiar. Si cambias la selección, revisa la referencia. ' +button('unlink','Quitar referencia')):'';
+  q('#cs-refused').innerHTML=s.ref?tip('Apoyo de referencia · '+e(s.ref.name)+' · '+e(s.ref.month)+' · '+cop(s.ref.value)+'. Revisa la referencia antes de utilizarla como apoyo. ' +button('unlink','Quitar referencia')):'';
   let issues=[];
   get('mat').readOnly=!!s.items;
   if(s.items){
@@ -376,7 +376,7 @@ function simulation(root,ctx,g){
  };
  root.onchange=ev=>{
   const t=ev.target.dataset.cc,v=+ev.target.value;
-  if(t==='service'){sim=preset(v,m,!offerings[v][2]);rerender(t)}
+  if(t==='service'){sim=preset(v,m,v>=8);rerender(t)}
   if(t==='mode'){s.mode=v;rerender(t)}
   if(t==='unit'){s.unit=v;s.modified=true;update()}
   if(t==='center'||t==='month')refView(t==='center')

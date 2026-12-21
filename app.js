@@ -36,7 +36,7 @@ const nav=[
  ['','unitarios','scale','Costos unitarios','Valores registrados por centro y servicio con producción identificada.'],
  ['','cobertura','table-2','Cobertura 2027','Calidad del costeo en la propuesta comercial de las 14 sedes. Los conteos se mantienen separados de la ejecución mensual.'],
  ['Modelación','distribucion','network','Distribución','Distribuye un costo de apoyo por inductores y verifica el total transferido.'],
- ['','costeo','calculator','Costeo de servicios','Simula recursos, productividad y costo por prestación.'],
+ ['','costeo','calculator','Costeo de servicios','Consulta el costo mensual, calcula el valor por unidad o proyecta un servicio.'],
  ['Datos','cargar','upload','Cargar archivos','Incorpora los costos de toda la E.S.E. desde Excel o archivos planos. Los filtros del BI no limitan la carga.'],
  ['','control','shield-check','Control de datos','Verifica períodos, clasificaciones y conciliaciones de la base activa.'],
  ['','ayuda','circle-help','Guía y método','Alcance de la información, flujo de carga y criterios de cálculo.']
@@ -83,7 +83,7 @@ async function syncCheck(){
 }
 function adopt(s){
  snapshot=s;data=s.rows;source=data===original?srcLabel:s.meta.seed.length?'Serie ESE con cambios locales':'Base importada';
- window.Costeo?.reset();resetFilters(data!==original);
+ window.Costeo?.reset();window.CosteoRapido?.reset();resetFilters(data!==original);
 }
 async function commit(rows,label,info){
  if(saveBusy)return false;
@@ -164,7 +164,7 @@ function filter(){
  const m=months.filter(m=>state.year==='all'||(state.year==='custom'?m>=state.start&&m<=state.end:m.slice(0,4)===state.year));
  const a=new Set(m),b=new Set(m.map(prev));windowMs=m;focusRows=[];refRows=[];
  for(const r of data)if(match(r)){if(a.has(r.month))focusRows.push(r);if(b.has(r.month))refRows.push(r)}
- if(page==='control'||page==='cargar'||page==='ayuda'||page==='cobertura'||page==='resultados'){focusRows=data;windowMs=months;$('#filters').innerHTML='';return}
+ if(page==='control'||page==='cargar'||page==='ayuda'||page==='cobertura'||page==='resultados'||page==='costeo'){focusRows=data;windowMs=months;$('#filters').innerHTML='';return}
  const sites=options('site','Toda la E.S.E.');if(BASE.primary.every(s=>sites.some(a=>a[0]===s)))sites.splice(1,0,['__seven','Siete sedes principales']);
  if(network14.size===14&&[...network14].every(s=>sites.some(a=>a[0]===s)))sites.splice(1,0,['__red14','Red de 14 sedes']);
  const ys=[...years.map(y=>[y,range(months.filter(m=>m.startsWith(y)))]),['all','Consolidado '+years.at(-1)+'–'+years[0]],['custom','Personalizado']];
@@ -252,7 +252,7 @@ const missingNote=()=>{const dates=sorted(focusRows),n=windowMs.length-dates.len
  return (n?tip(`Faltan registros en ${n} meses de la selección. Los vacíos se mantienen como ND.${n<=6?' '+windowMs.filter(m=>!dates.includes(m)).map(date).join(', ')+'.':''}`,true):'')+(unknown.length?tip(`${money(total(unknown))} en centros sin grupo operativo o administrativo. Se incluyen en el total. Verifica la clasificación.`,true):'')
 };
 function overview(){
- return cards(focusRows,refRows)+missingNote()+(window.ResultadosESE?.resumen?.()||'<a class="g14-link ese-result-link" href="#resultados">'+icon('wallet')+'<span><b>Ventas y resultados</b><small>Consulta las ventas reconocidas y revisa los resultados por período.</small></span>'+icon('arrow-right')+'</a>')+'<div class="grid5">'+graphPanel()+mix()+'</div><div class="grid5 even">'+rank('site')+rank('code')+'</div><a class="g14-link" href="#cobertura">'+icon('table-2')+'<span><b>Cobertura de costos 2027</b><small>Revisa las referencias pendientes del portafolio comercial por sede y servicio.</small></span>'+icon('arrow-right')+'</a>'+tip('<b>Alcance.</b> M indica millones de pesos colombianos. «Toda la E.S.E.» incluye también los centros administrativos, extramurales y demás ámbitos operativos. «Red de 14 sedes» y «Siete sedes principales» solo reúnen centros operativos de esas sedes. Los costos de apoyo aún no se han redistribuido.')
+ return cards(focusRows,refRows)+missingNote()+(window.ResultadosESE?.resumen?.()||'<a class="g14-link ese-result-link" href="#resultados">'+icon('wallet')+'<span><b>Ventas y resultados</b><small>Consulta las ventas reconocidas y revisa los resultados por período.</small></span>'+icon('arrow-right')+'</a>')+'<div class="grid5">'+graphPanel()+mix()+'</div><div class="grid5 even">'+rank('site')+rank('code')+'</div><a class="g14-link" href="#costeo">'+icon('calculator')+'<span><b>Costeo de servicios</b><small>Consulta el costo mensual y calcula el costo por unidad.</small></span>'+icon('arrow-right')+'</a><a class="g14-link" href="#cobertura">'+icon('table-2')+'<span><b>Cobertura de costos 2027</b><small>Revisa las referencias pendientes del portafolio comercial por sede y servicio.</small></span>'+icon('arrow-right')+'</a>'+tip('<b>Alcance.</b> M indica millones de pesos colombianos. «Toda la E.S.E.» incluye también los centros administrativos, extramurales y demás ámbitos operativos. «Red de 14 sedes» y «Siete sedes principales» solo reúnen centros operativos de esas sedes. Los costos de apoyo aún no se han redistribuido.')
 }
 function areaPage(){
  const items=group(focusRows,'site'),t=total(focusRows),cats=unique(focusRows,'category');
@@ -295,7 +295,7 @@ function unitsTable(){
  const sourceUnits=new Map();
  for(const r of data)if(r.units>0)sourceUnits.set(key(r),r.units);
  const available=focusRows.filter(r=>sourceUnits.has(key(r))),omitted=focusRows.length-available.length;
- if(!available.length)return '<div class="mainstack docs5">'+panel('Falta el volumen de producción','Para calcular el costo registrado por unidad se necesita una cantidad del mismo período, centro y servicio.',`<ol><li>Descarga la plantilla de <a href="#cargar">Cargar archivos</a>.</li><li>Informa el servicio y las unidades producidas una sola vez por mes, sede, centro y servicio. Registra los costos en las filas del mismo grupo.</li><li>Confirma la carga. Aquí verás el importe por unidad y el soporte por mes.</li></ol><div class="fit" style="margin-top:20px"><a class="btn primary" href="#cargar">${icon('upload')} Cargar datos</a><a class="btn" href="#costeo">Simular un servicio</a></div>`)+tip('La serie de costos de la ESE no incluye producción homogénea atribuida a cada centro. Las consultas por sede no se usan como denominador.')+'</div>';
+ if(!available.length)return '<div class="mainstack docs5">'+panel('Falta el volumen de producción','Para calcular el costo registrado por unidad se necesita una cantidad del mismo período, centro y servicio.',`<ol><li>Descarga la plantilla de <a href="#cargar">Cargar archivos</a>.</li><li>Informa el servicio y las unidades producidas una sola vez por mes, sede, centro y servicio. Registra los costos en las filas del mismo grupo.</li><li>Confirma la carga. Aquí verás el importe por unidad y el soporte por mes.</li></ol><div class="fit" style="margin-top:20px"><a class="btn primary" href="#cargar">${icon('upload')} Cargar datos</a><a class="btn" href="#costeo">Costear un servicio</a></div>`)+tip('La serie de costos de la ESE no incluye producción homogénea atribuida a cada centro. Las consultas por sede no se usan como denominador.')+'</div>';
  const summary=group(available,r=>JSON.stringify([r.site,r.code,r.service||''])).map(({rows,value})=>{
   const vol=[...new Set(rows.map(key))].reduce((acc,k)=>acc+cents(sourceUnits.get(k)),0)/100,r=rows[0];
   return [r.service||'Sin servicio especificado',r.code,r.site,sorted(rows).length,vol,value,Math.round(value/vol*100)/100]
@@ -337,7 +337,8 @@ function quality(){
 
 function help(){
  return `<div class="mainstack docs5">
- ${panel('De la carga al análisis','',`<ol><li>En <a href="#cargar">Cargar archivos</a> descarga la plantilla o usa un archivo mensual de costos de Índigo. Descomprime los archivos RAR antes de seleccionarlos.</li><li>Verifica período, hoja, columnas, separadores, importes y filas rechazadas. Por defecto solo se agregan meses nuevos. Si necesitas corregir uno, selecciona el mes explícitamente y usa su archivo completo. El reemplazo de la base completa requiere confirmación adicional.</li><li>En <a href="#control">Control de datos</a> revisa la cobertura mensual y los centros sin sede. Puedes deshacer la última carga o corrección desde el historial de tu equipo. Conserva una copia completa en CSV antes de borrar los datos del navegador, cambiar de equipo o utilizar otro perfil. Para recuperar esa copia, selecciona solo ese CSV y confirma el reemplazo completo.</li><li>Filtra por período, sede, grupo y componente. Abre un centro o una cuenta para examinar su detalle y descargarlo.</li><li>Usa <a href="#distribucion">Distribución</a> para ensayar inductores de reparto y <a href="#costeo">Costeo de servicios</a> para comparar escenarios. Los cálculos de prueba se conservan aparte del registro histórico.</li></ol>`)}
+ ${panel('De la carga al análisis','',`<ol><li>En <a href="#cargar">Cargar archivos</a> descarga la plantilla o usa un archivo mensual de costos de Índigo. Descomprime los archivos RAR antes de seleccionarlos.</li><li>Verifica período, hoja, columnas, separadores, importes y filas rechazadas. Por defecto solo se agregan meses nuevos. Si necesitas corregir uno, selecciona el mes explícitamente y usa su archivo completo. El reemplazo de la base completa requiere confirmación adicional.</li><li>En <a href="#control">Control de datos</a> revisa la cobertura mensual y los centros sin sede. Puedes deshacer la última carga o corrección desde el historial de tu equipo. Conserva una copia completa en CSV antes de borrar los datos del navegador, cambiar de equipo o utilizar otro perfil. Para recuperar esa copia, selecciona solo ese CSV y confirma el reemplazo completo.</li><li>Filtra por período, sede, grupo y componente. Abre un centro o una cuenta para examinar su detalle y descargarlo.</li><li>Usa <a href="#distribucion">Distribución</a> para ensayar inductores de reparto y <a href="#costeo">Costeo de servicios</a> para obtener el costo del mes. Si existe producción, el importe unitario se calcula directamente. Para evaluar recursos, capacidad y pago, usa el simulador avanzado. Estos cálculos se conservan aparte del registro histórico.</li></ol>`)}
+ ${panel('Costeo de servicios','',`<p>En <a href="#costeo">Costo del mes</a>, selecciona sede, centro y período. Se suman todos los componentes de la base activa, sin filtros del tablero. Si el archivo incluye servicio y producción, se obtiene el costo por unidad del grupo exacto. En su ausencia, completa el volumen homogéneo del período. Las ediciones de esta vista son temporales.</p><p>Para un CUPS específico sin costeo propio, informa la participación documentada en el centro y sus unidades. Algunas ecografías y consultas del CAIMI permiten consultar los registros RIPS como referencia de actividad. Valida su correspondencia y la base de reparto. La modalidad Referencia 2027 permite consultar la hoja PORTAFOLIO POR SEDES localmente durante esta sesión. El simulador avanzado conserva escenarios de planeación y sensibilidad.</p>`)}
  ${panel('Ventas y resultados','',`<p>En <a href="#resultados">Ventas y resultados</a> revisa la información institucional y sus cortes. La serie mensual de costos se calcula con todos los registros de la base activa. Cambiar los filtros del BI no modifica ese cálculo. Las cargas locales sustituyen o agregan los meses que confirmes.</p>`)}
  ${panel('Cobertura del portafolio 2027','',`<p>Abre <a href="#cobertura">Cobertura 2027</a> para revisar cuántos procedimientos tienen costo positivo por sede, servicio y modalidad. La referencia comercial es independiente de los registros mensuales y no se modifica al cargar archivos. Los filtros y las descargas de esta vista operan únicamente sobre conteos.</p>`)}
  ${panel('Lectura de las cifras','',`<p>La serie de referencia se deriva de los archivos agregados costos.csv y control_costos.csv de la Fase II V4. Cubre enero de 2024 a septiembre de 2026. Cada mes se utiliza una vez. Los importes se suman por centavos y se redondean solo al mostrarlos.</p><p>El grupo identifica centros operativos o administrativos. El ámbito corresponde a la clasificación del centro en la fuente y puede incluir agrupaciones administrativas o extramurales. La selección inicial abarca toda la E.S.E., incluidos los centros administrativos y demás ámbitos de la serie. CAIMI identifica una sede. La red de 14 sedes agrupa los centros operativos de ${[...network14].sort((a,b)=>a.localeCompare(b,'es')).join(', ')}. Las siete sedes principales son ${BASE.primary.join(', ')}.</p><p>Los componentes son mano de obra, gastos generales, consumo, activos fijos y dispensación. Se presentan saldos antes del reparto secundario. No se calcula un resultado neto a partir de las facturas de cápita.</p><p>ND indica que falta un registro o una base de comparación válida. Una variación porcentual requiere un valor anterior positivo y el mismo alcance. Los cambios de codificación o del número de centros también afectan la evolución.</p>`)}
@@ -356,6 +357,7 @@ function excel(){
  XLSX.writeFile(wb,'ESE-CEO-costos.xlsx',{compression:true})
 }
 function exportMenu(){
+ if(page==='costeo')return window.CosteoRapido.exportar();
  if(page==='resultados'){
   if(typeof window.ResultadosESE?.exportar==='function')return window.ResultadosESE.exportar();
   return window.print()
@@ -370,7 +372,7 @@ function exportMenu(){
  $('#pdf').onclick=()=>{dlg.close();window.print()}
 }
 function render(){
- const choice=nav.find(n=>n[1]===page)||nav[0],global=['control','ayuda','cargar','cobertura','resultados'].includes(page);
+ const choice=nav.find(n=>n[1]===page)||nav[0],global=['control','ayuda','cargar','cobertura','resultados','costeo'].includes(page);
  document.title=page==='bi'?'BI de costos de la E.S.E. Carmen Emilia Ospina':choice[3]+' | BI de costos · E.S.E. Carmen Emilia Ospina';
  $('#heading').innerHTML=`<div class="row5"><div><h1>${page==='bi'?'BI de costos de la E.S.E. Carmen Emilia Ospina':choice[3]}</h1><p>${choice[4]}</p></div>${global?'':`<span class="pill">${icon(data===original?'calendar-days':'shield-check')} ${data===original?'Corte · '+date(months.at(-1)):'Base local · '+num(months.length)+' meses'}</span>`}</div>`;
  markStorage();
@@ -387,13 +389,16 @@ function render(){
   window.ResultadosESE.bind?.(holder);
   return
  }
+ if(page==='costeo'){
+  window.CosteoRapido.mount(holder,{...ctx,local:new Set(snapshot?.meta.local||[]),initialSite:state.site});return
+ }
  if(page==='cobertura'){
   const mount=document.createElement('div');holder.append(mount);
   window.Cobertura.mount(mount,{icon,esc,num,percent,csv,toast,openDialog,dlg});
   return
  }
  if(!focusRows.length){holder.innerHTML='<div class="panel empty"><h2>Sin registros para estos filtros</h2>Prueba con otro grupo o amplía el período.<br><button class="btn" id="resetEmpty">Restablecer filtros</button></div>';return}
- if(page==='cargar'||page==='costeo'||page==='distribucion'){
+ if(page==='cargar'||page==='distribucion'){
   const mount=document.createElement('div');holder.append(mount);
   if(page==='cargar'){if(!storageIssue)Importar.render(mount,ctx);else mount.innerHTML=tip('Usa la sección Control de datos para consultar la serie ESE.')}else Costeo.render(mount,ctx);
   return
