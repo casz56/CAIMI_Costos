@@ -52,7 +52,7 @@ function useSheet(buf,alsoCatalog=false){
  const next=readSheet(buf);if(alsoCatalog)window.CosteoRapido?.leerEvento(buf);book=next;loaded=true;plan.abd=plan.uri=10;plan.disc=0;redraw();return true;
 }
 const link=()=>location.protocol.startsWith('http')?'?v='+(tabbed?'1.6':'10'):'';
-const opposite=id=>location.protocol==='file:'&&D.interno?(tabbed?'../Gerencia/index.html#':'../Costos/index.html#')+id:'https://casz56.github.io/'+(tabbed?'CAIMI_Fase_II_1048/?v=10#':'CAIMI_Costos/?v=1.6#')+id;
+const opposite=id=>location.protocol==='file:'&&D.interno?(tabbed?'../Gerencia/index.html#':'../Costos/index.html#')+id:'https://casz56.github.io/'+(tabbed?'CAIMI_Fase_II_1048/?v=10-r2#':'CAIMI_Costos/?v=1.6#')+id;
 function calc(){
  const a=book.get(pair[0]),b=book.get(pair[1]);
  const c=a?plan.abd*a.c+plan.uri*b.c:plan.abd*18308127;
