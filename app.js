@@ -38,6 +38,7 @@ const nav=[
  ['','unitarios','scale','Costos unitarios','Valores registrados por centro y servicio con producción identificada.'],
  ['','cobertura','table-2','Cobertura 2027','Calidad del costeo en la propuesta comercial de las 14 sedes. Los conteos se mantienen separados de la ejecución mensual.'],
  ['Modelación','distribucion','network','Distribución','Distribuye un costo de apoyo por inductores y verifica el total transferido.'],
+ ['','red2027','calendar-days','Rutas 2027','Escenarios por cohorte · Consultas especializadas en el CAIMI y decisión para la red'],
  ['','evento','wallet','Venta por evento','CAIMI · Propuesta comercial para 2027. Costos, precios, descuentos y condiciones de reconocimiento.'],
  ['','costeo','calculator','Costeo de servicios','Consulta el costo mensual, calcula el valor por unidad o proyecta un servicio.'],
  ['Datos','cargar','upload','Cargar archivos','Incorpora los costos de toda la E.S.E. desde Excel o archivos planos. Los filtros del BI no limitan la carga.'],
@@ -167,7 +168,7 @@ function filter(){
  const m=months.filter(m=>state.year==='all'||(state.year==='custom'?m>=state.start&&m<=state.end:m.slice(0,4)===state.year));
  const a=new Set(m),b=new Set(m.map(prev));windowMs=m;focusRows=[];refRows=[];
  for(const r of data)if(match(r)){if(a.has(r.month))focusRows.push(r);if(b.has(r.month))refRows.push(r)}
- if(page==='control'||page==='cargar'||page==='ayuda'||page==='cobertura'||page==='resultados'||page==='costeo'||page==='evento'){focusRows=data;windowMs=months;$('#filters').innerHTML='';return}
+ if(page==='control'||page==='cargar'||page==='ayuda'||page==='cobertura'||page==='resultados'||page==='costeo'||page==='red2027'||page==='evento'){focusRows=data;windowMs=months;$('#filters').innerHTML='';return}
  const sites=options('site','Toda la E.S.E.');if(BASE.primary.every(s=>sites.some(a=>a[0]===s)))sites.splice(1,0,['__seven','Siete sedes principales']);
  if(network14.size===14&&[...network14].every(s=>sites.some(a=>a[0]===s)))sites.splice(1,0,['__red14','Red de 14 sedes']);
  const ys=[...years.map(y=>[y,range(months.filter(m=>m.startsWith(y)))]),['all','Consolidado '+years.at(-1)+'–'+years[0]],['custom','Personalizado']];
@@ -341,7 +342,7 @@ function quality(){
 function help(){
  return `<div class="mainstack docs5">
  ${panel('De la carga al análisis','',`<ol><li>En <a href="#cargar">Cargar archivos</a> descarga la plantilla o usa un archivo mensual de costos de Índigo. Descomprime los archivos RAR antes de seleccionarlos.</li><li>Verifica período, hoja, columnas, separadores, importes y filas rechazadas. Por defecto solo se agregan meses nuevos. Si necesitas corregir uno, selecciona el mes explícitamente y usa su archivo completo. El reemplazo de la base completa requiere confirmación adicional.</li><li>En <a href="#control">Control de datos</a> revisa la cobertura mensual y los centros sin sede. Puedes deshacer la última carga o corrección desde el historial de tu equipo. Conserva una copia completa en CSV antes de borrar los datos del navegador, cambiar de equipo o utilizar otro perfil. Para recuperar esa copia, selecciona solo ese CSV y confirma el reemplazo completo.</li><li>Filtra por período, sede, grupo y componente. Abre un centro o una cuenta para examinar su detalle y descargarlo.</li><li>Usa <a href="#distribucion">Distribución</a> para ensayar inductores de reparto y <a href="#costeo">Costeo de servicios</a> para obtener el costo del mes. Si existe producción, el importe unitario se calcula directamente. Para evaluar recursos, capacidad y pago, usa el simulador avanzado. Estos cálculos se conservan aparte del registro histórico.</li></ol>`)}
- ${panel('Costeo de servicios','',`<p>En <a href="#evento">Venta por evento</a> compara el costo de Comercial con el precio sugerido de 2027. Una modalidad mixta exige validar la cobertura con la EPS. Estas simulaciones no cambian el P&amp;G.</p><p>En <a href="#costeo">Costo del mes</a>, selecciona sede, centro y período. Se suman todos los componentes de la base activa, sin filtros del tablero. Si el archivo incluye servicio y producción, se obtiene el costo por unidad del grupo exacto. En su ausencia, completa el volumen homogéneo del período. Las ediciones de esta vista son temporales.</p><p>Para un CUPS específico sin costeo propio, informa la participación documentada en el centro y sus unidades. Algunas ecografías y consultas del CAIMI permiten consultar los registros RIPS como referencia de actividad. Valida su correspondencia y la base de reparto. La modalidad Referencia 2027 permite consultar la hoja PORTAFOLIO POR SEDES localmente durante esta sesión. El simulador avanzado conserva escenarios de planeación y sensibilidad.</p>`)}
+ ${panel('Costeo de servicios','',`<p>En <a href="#red2027">Rutas 2027</a> modela primeras consultas y controles según la asistencia. En <a href="#evento">Venta por evento</a> compara el costo de Comercial con el precio sugerido de 2027. Una modalidad mixta exige validar la cobertura con la EPS. Estas simulaciones no cambian el P&amp;G.</p><p>En <a href="#costeo">Costo del mes</a>, selecciona sede, centro y período. Se suman todos los componentes de la base activa, sin filtros del tablero. Si el archivo incluye servicio y producción, se obtiene el costo por unidad del grupo exacto. En su ausencia, completa el volumen homogéneo del período. Las ediciones de esta vista son temporales.</p><p>Para un CUPS específico sin costeo propio, informa la participación documentada en el centro y sus unidades. Algunas ecografías y consultas del CAIMI permiten consultar los registros RIPS como referencia de actividad. Valida su correspondencia y la base de reparto. La modalidad Referencia 2027 permite consultar la hoja PORTAFOLIO POR SEDES localmente durante esta sesión. El simulador avanzado conserva escenarios de planeación y sensibilidad.</p>`)}
  ${panel('Ventas y resultados','',`<p>En <a href="#resultados">Ventas y resultados</a> revisa la información institucional y sus cortes. La serie mensual de costos se calcula con todos los registros de la base activa. Cambiar los filtros del BI no modifica ese cálculo. Las cargas locales sustituyen o agregan los meses que confirmes.</p>`)}
  ${panel('Cobertura del portafolio 2027','',`<p>Abre <a href="#cobertura">Cobertura 2027</a> para revisar cuántos procedimientos tienen costo positivo por sede, servicio y modalidad. La referencia comercial es independiente de los registros mensuales y no se modifica al cargar archivos. Los filtros y las descargas de esta vista operan únicamente sobre conteos.</p>`)}
  ${panel('Lectura de las cifras','',`<p>La serie de referencia se deriva de los archivos costos.csv y control_costos.csv del anexo de series de la Fase II. Cubre enero de 2024 a septiembre de 2026. Cada mes se utiliza una vez. Los importes se suman por centavos y se redondean solo al mostrarlos.</p><p>El grupo identifica centros operativos o administrativos. El ámbito corresponde a la clasificación del centro en la fuente y puede incluir agrupaciones administrativas o extramurales. La selección inicial abarca toda la E.S.E., incluidos los centros administrativos y demás ámbitos de la serie. CAIMI identifica una sede. La red de 14 sedes agrupa los centros operativos de ${[...network14].sort((a,b)=>a.localeCompare(b,'es')).join(', ')}. Las siete sedes principales son ${BASE.primary.join(', ')}.</p><p>Los componentes son mano de obra, gastos generales, consumo, activos fijos y dispensación. Se presentan saldos antes del reparto secundario. No se calcula un resultado neto a partir de las facturas de cápita.</p><p>ND indica que falta un registro o una base de comparación válida. Una variación porcentual requiere un valor anterior positivo y el mismo alcance. Los cambios de codificación o del número de centros también afectan la evolución.</p>`)}
@@ -360,7 +361,7 @@ function excel(){
  XLSX.writeFile(wb,'ESE-CEO-costos.xlsx',{compression:true})
 }
 function exportMenu(){
- if(page==='evento')return window.EventoESE.download();if(page==='costeo')return window.CosteoRapido.exportar();
+ if(page==='red2027'){const a=document.createElement('a');a.href='ficha-actuarial.xlsx';a.download='ficha-actuarial.xlsx';a.click();return}if(page==='evento')return window.EventoESE.download();if(page==='costeo')return window.CosteoRapido.exportar();
  if(page==='resultados'){
   if(typeof window.ResultadosESE?.exportar==='function')return window.ResultadosESE.exportar();
   return window.print()
@@ -375,7 +376,7 @@ function exportMenu(){
  $('#pdf').onclick=()=>{dlg.close();window.print()}
 }
 function render(){
- const choice=nav.find(n=>n[1]===page)||nav[0],global=['control','ayuda','cargar','cobertura','resultados','costeo','evento'].includes(page);
+ const choice=nav.find(n=>n[1]===page)||nav[0],global=['control','ayuda','cargar','cobertura','resultados','costeo','evento','red2027'].includes(page);
  document.title=page==='bi'?'BI de costos de la E.S.E. Carmen Emilia Ospina':choice[3]+' | BI de costos · E.S.E. Carmen Emilia Ospina';
  $('#heading').innerHTML=`<div class="row5"><div><h1>${page==='bi'?'BI de costos de la E.S.E. Carmen Emilia Ospina':choice[3]}</h1><p>${choice[4]}</p></div>${global?'':`<span class="pill">${icon(data===original?'calendar-days':'shield-check')} ${data===original?'Corte · '+date(months.at(-1)):'Base local · '+num(months.length)+' meses'}</span>`}</div>`;
  markStorage();
@@ -392,6 +393,7 @@ function render(){
   window.ResultadosESE.bind?.(holder);
   return
  }
+ if(page==='red2027'){const node=document.createElement('div');holder.append(node);window.RedESE.mount(node,true);$('#export').disabled=false;return}
  if(page==='evento'){window.EventoESE.mount(holder,true);$('#export').disabled=false;return}
  if(page==='costeo'){
   window.CosteoRapido.mount(holder,{...ctx,local:new Set(snapshot?.meta.local||[]),initialSite:state.site});return
@@ -431,7 +433,7 @@ $('#filters').onchange=e=>{
 };
 $('#filters').onclick=e=>{if(e.target.closest('#clear')){resetFilters();render();$('#year').focus()}};
 holder.addEventListener('click',e=>{
- if(['costeo','distribucion','cargar','cobertura','resultados','evento'].includes(page))return;
+ if(['costeo','distribucion','cargar','cobertura','resultados','evento','red2027'].includes(page))return;
  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if('graph' in d){chartKind=d.graph;graph()}
  if('cat' in d){state.cat=state.cat===d.cat?'':d.cat;render();window.scrollTo(0,0)}

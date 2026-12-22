@@ -3,8 +3,8 @@
 const D=window.EventoDatos, items=D.servicios;
 const xlsx='PORTAFOLIO POR SEDES',pair=['881302','881332'];
 const groups=[
- ['Piloto',pair,'Dos ecografías por evento','Ofrecer a las EPS una agenda adicional para órdenes pendientes de abdomen total y vías urinarias. Cada estudio realizado y soportado se negociaría como un evento. Verificar pagador, exclusiones, capacidad del ecógrafo y lectura del informe.'],
- ['Segunda etapa',['881305','881301','882317'],'Siguiente grupo de imágenes','Evaluar primero abdomen superior y pared abdominal. Para el Doppler venoso se requiere confirmar equipo y operador. Comparar el tiempo por estudio y las órdenes en espera antes de escoger una agenda.'],
+ ['Apoyo',pair,'Ejemplo de imágenes por evento','Estimar, como ejercicio complementario, una agenda para órdenes pendientes de abdomen total y vías urinarias. Cada estudio realizado y soportado se negociaría como un evento. Verificar pagador, exclusiones, capacidad del ecógrafo y lectura del informe.'],
+ ['Otros estudios',['881305','881301','882317'],'Siguiente grupo de imágenes','Evaluar primero abdomen superior y pared abdominal. Para el Doppler venoso se requiere confirmar equipo y operador. Comparar el tiempo por estudio y las órdenes en espera antes de escoger una agenda.'],
  ['Especialidades',['890483','890283','890383','890250','890350'],'Consultas e interconsulta','Negociar la interconsulta pediátrica por separado. Para primera vez y control, revisar la población cubierta por cada EPS. Una atención incluida en cápita no genera una segunda venta.'],
  ['Procedimientos',['865101','865102','861101','862701','869501'],'Procedimientos menores','Precisar qué parte puede programarse fuera de Urgencias. Verificar si los materiales y la atención ya se pagan en un paquete. Confirmar la ruta asistencial de cada código antes de ofertarlo.'],
  ['Materno-perinatal',['881431','881432','881401','881402','735301'],'Proteger la agenda materna','Sostener el acceso a ecografías obstétricas y ginecológicas. Conciliar el libro de partos con los RIPS y la ruta de atención. El precio del parto no autoriza una ampliación de la oferta.'],
@@ -51,8 +51,8 @@ function readSheet(buf){
 function useSheet(buf,alsoCatalog=false){
  const next=readSheet(buf);if(alsoCatalog)window.CosteoRapido?.leerEvento(buf);book=next;loaded=true;plan.abd=plan.uri=10;plan.disc=0;redraw();return true;
 }
-const link=()=>location.protocol.startsWith('http')?'?v='+(tabbed?'1.6':'10'):'';
-const opposite=id=>location.protocol==='file:'&&D.interno?(tabbed?'../Gerencia/index.html#':'../Costos/index.html#')+id:'https://casz56.github.io/'+(tabbed?'CAIMI_Fase_II_1048/?v=10-r2#':'CAIMI_Costos/?v=1.6#')+id;
+const link=()=>location.protocol.startsWith('http')?'?v='+(tabbed?'1.7':'11'):'';
+const opposite=id=>location.protocol==='file:'&&D.interno?(tabbed?'../Gerencia/index.html#':'../Costos/index.html#')+id:'https://casz56.github.io/'+(tabbed?'CAIMI_Fase_II_1048/?v=11#':'CAIMI_Costos/?v=1.7#')+id;
 function calc(){
  const a=book.get(pair[0]),b=book.get(pair[1]);
  const c=a?plan.abd*a.c+plan.uri*b.c:plan.abd*18308127;
@@ -107,7 +107,7 @@ function rendering(){
  const price=book.size>0;
  return `<section class="ev-box" aria-label="Propuesta por evento">
  <div class="ev-head"><div><span class="ev-eyebrow">CAIMI &nbsp; / &nbsp; PROPUESTA 2027 &nbsp; / &nbsp; COP</span><h2>${tabbed?'Costo y venta por prestación':'Qué ofrecer y cuánto cobrar por evento'}</h2></div><div class="ev-links"><a href="precios-evento.xlsx${link()}" download>Excel por servicio ↓</a><button type="button" data-ev-download>CSV ↓</button></div></div>
- <div class="ev-scenario"><div class="ev-banner"><div><b>Escenario mensual · Ecografías adicionales</b><p>${tabbed?'Ajusta la cantidad para explorar el costo y el precio de venta del piloto.':'Proponemos evaluar 10 de abdomen total y 10 de vías urinarias al mes. La cantidad es un supuesto de planeación, pendiente de órdenes y cupos libres.'}</p></div>
+ <div class="ev-scenario"><div class="ev-banner"><div><b>Escenario mensual · Ecografías adicionales</b><p>${tabbed?'Ajusta la cantidad para explorar el costo y el precio de venta del ejemplo.':'Ejemplo con 10 de abdomen total y 10 de vías urinarias al mes. La cantidad es un supuesto de planeación, pendiente de órdenes y cupos libres.'}</p></div>
  ${tabbed?'':`<a href="${opposite('evento')}" target="_blank" rel="noopener">Ajustar cantidades en Costos ↗</a>`}</div>
  ${tabbed?`<div class="ev-inputs">${price?inp('abd','Abdomen total',10000,1,0)+inp('uri','Vías urinarias',10000,1,0):inp('abd','Pares de estudios (1 de cada tipo)',10000,1,1)}${inp('disc','Descuento conjunto (%)',100,.01,0)}<button type="button" data-ev-default>Restablecer 10 + 10</button></div>`:''}
  <div data-ev-total aria-live="polite">${totals()}</div></div>
