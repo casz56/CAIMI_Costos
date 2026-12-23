@@ -161,7 +161,7 @@ function sedes(){
  return filters+info+`<div class="er-grid er-three">${card('Ventas registradas',v,vs.length?'Importes disponibles':'Sin venta asignada','er-blue')}${card('Costo registrado',c,'Antes del reparto secundario')}${card('Diferencia de gestión',r,matched+' de '+total+' cruces sede y mes')}</div>`+
  panel(escape(sc)+' · '+period,(group?'Selecciona una sede para ver sus meses. ':'')+'La diferencia exige ventas y costos del mismo mes para toda la selección.',
  tbl(head,body,'Detalle mensual por sede')+`<p class="er-source">Los totales suman importes disponibles. ND indica cobertura insuficiente. Los costos de los grupos administrativos, extramurales y otras ubicaciones se consultan en «Todos los registros». Esta vista de gestión no mide utilidad contable.</p>`,
- live()?nav('carga','Cargar ventas'):`<a class="er-action" href="https://casz56.github.io/CAIMI_Costos/?v=1.7#resultados" target="_blank" rel="noopener noreferrer">Abrir BI de Costos ↗</a>`);
+ live()?nav('carga','Cargar ventas'):`<a class="er-action" href="https://casz56.github.io/CAIMI_Costos/?v=1.8#resultados" target="_blank" rel="noopener noreferrer">Abrir BI de Costos ↗</a>`);
 }
 function exportar(){
  if(state.view==='carga'){(root?.querySelector('[data-v-op="backup"]:not(:disabled)')||root?.querySelector('[data-v-op="xlsx"]'))?.click();return}

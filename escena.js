@@ -36,7 +36,7 @@
     element.innerHTML='<div class="sred"></div>';
     const root=element.firstElementChild;
     const f=id=>root.querySelector('[data-sred="'+id+'"]');
-    const refNote='La cohorte reúne primeras consultas de un mes y sus controles en los 90 días siguientes. Los apoyos diagnósticos se valoran aparte.';
+    const refNote='La ESE ya ofrece ambas especialidades. El ejercicio estima primeras consultas adicionales de un mes y sus controles en 90 días. Deben validarse las remisiones, los turnos y la cobertura antes de comprometer cupos.';
     function controls(){
       if(!bi)return '';
       let html='<div class="sred-controls"><div class="sred-line"><h4>Supuestos de agenda y pago</h4><button type="button" class="sred-reset" data-sred-action="reset">Restablecer</button></div>';
@@ -46,12 +46,13 @@
       html+='<p>'+(local?(localData?'El costo y el precio parten de la propuesta Comercial G14. Ajuste las cifras con el contrato de la EPS.':'Ingrese sus costos y precios en COP para variar cada especialidad. Puede modelar una sola si deja la otra en cero.'):'Ambas especialidades reciben el mismo número de primeras consultas. El valor agregado se escala en la misma proporción.')+'</p>';
       html+='<div class="sred-fields">'+(local?lineas.map(x=>input('n'+x.id,'Primeras de '+x.nombre.toLowerCase(),20,'numeric')).join(''):input('mezcla','Primeras por especialidad',20,'numeric'))+
         input('evento','Fuera de cápita (%)',100)+input('tiempo','Minutos por cupo',20,'numeric')+
-        input('recorte','Menor reconocimiento (%)',5)+input('sobrecosto','Aumento del costo (%)',10)+input('fijo','Gasto adicional en COP',0)+'</div>';
+        input('recorte','Menor reconocimiento (%)',5)+input('sobrecosto','Aumento del costo (%)',10)+input('fijo','Otros gastos fijos (COP)',0)+'</div>';
       if(local){
         html+='<div class="sred-unit">'+lineas.map(x=>'<div class="sred-unitbox"><strong>'+x.nombre+'</strong>'+
           [x.inicial,x.seguimiento].map((c,j)=>'<div class="sred-ur"><span>'+(j?'Control':'Primera')+'<small>'+c+'</small></span>'+
             input('c'+c,'Costo en COP',fieldValue(x.id,c,'costo'))+input('p'+c,'Precio en COP',fieldValue(x.id,c,'precio'))+'</div>').join('')+'</div>').join('')+'</div>';
       }
+      html+='<details class="sred-extra"><summary>Traslados y contrarreferencias a cargo de la ESE</summary><p>Ingrese las cantidades nuevas de la cohorte completa y su costo neto. No repita conceptos ya incluidos en la consulta o cubiertos por la EPS.</p><div class="sred-fields">'+input('traslados','Traslados adicionales',0,'numeric')+input('costoTraslado','Costo neto por traslado',null)+input('retornos','Contrarreferencias nuevas',0,'numeric')+input('costoRetorno','Costo neto por gestión',null)+'</div></details>';
       html+='<p class="sred-fine">Incluya solo el gasto adicional que aún no cubre el costo unitario. El porcentaje fuera de cápita afecta el valor por evento y conserva íntegro el costo de atención.</p>'+
         '<p class="sred-fine">Los cambios se mantienen solo en esta vista. Al restablecer o cambiar de modalidad se borran los valores ingresados.</p></div>';
       return html;
@@ -59,11 +60,11 @@
     function render(){
       root.innerHTML='<div class="sred-intro">'+sub('Acceso materno-perinatal y continuidad pediátrica',refNote)+'</div>'+controls()+
         '<div class="sred-status" role="status" aria-live="polite" aria-atomic="true"></div><div class="sred-result"></div>'+
-        '<div class="sred-foot">'+sub('Riesgo de mayor demanda','Referencia fija de 20 primeras por especialidad. Se combinaron las frecuencias observadas de control bajo el supuesto de índices independientes.')+
+        '<div class="sred-foot">'+sub('Riesgo de mayor demanda','Referencia fija de 20 primeras por especialidad, sin traslados ni gastos adicionales. Se combinaron las frecuencias observadas de control bajo el supuesto de índices independientes.')+
         '<div class="sred-risk">'+renderMetric('Controles esperados',n(20*(216/663+41/134),2),'Promedio de las dos líneas juntas')+
         renderMetric('Controles al percentil 95',n(base.controles95),'60 consultas efectivas en total')+
         renderMetric('Costo al percentil 95',cop(base.costo95),'Consultas sin apoyos adicionales')+'</div>'+
-        '<p>El percentil 95 ayuda a prever una mayor carga de seguimiento. Cada variable tiene su propia distribución. Este cálculo permanece fijo al modificar los supuestos.</p>'+
+        '<p>El percentil 95 ayuda a prever una mayor carga de seguimiento. Cada variable tiene su propia distribución. La referencia permanece fija aunque cambie la agenda.</p>'+
         '<p class="sred-fine">Fuentes de la ESE. RIPS de enero a septiembre de 2026, agenda del primer semestre y propuesta Comercial G14 para 2027. La muestra pediátrica de primeras consultas con seguimiento completo corresponde a mayo y junio.</p></div>';
       update();
     }
@@ -82,7 +83,13 @@
       const minutos=read('tiempo',20,1,1440,true);
       const recorte=read('recorte',5,0,100)/100;
       const sube=read('sobrecosto',10,0,100)/100;
-      const fijo=Math.round(read('fijo',0,0,1000000000)*100);
+      const costoExtra=(q,c)=>{
+        const cant=read(q,0,0,100000,true);
+        if(!cant){if(bi)f(c).removeAttribute('aria-invalid');return 0;}
+        return cant*Math.round(read(c,0,0,100000000)*100);
+      };
+      const traslado=costoExtra('traslados','costoTraslado'),retorno=costoExtra('retornos','costoRetorno');
+      const fijo=Math.round(read('fijo',0,0,1000000000)*100)+traslado+retorno;
       const rows=lineas.map(x=>{
         const primeras=local?read('n'+x.id,20,0,100000,true):q;
         const controles=primeras*x.retornos/x.indices;
@@ -113,7 +120,8 @@
       const output=root.querySelector('.sred-result'),status=root.querySelector('.sred-status');
       const invRates=invalid.some(id=>/^[cp]\d/.test(id));
       const invOther=invalid.some(id=>!/^[cp]\d/.test(id));
-      const message=invOther?'Revise las entradas. Use porcentajes entre 0 y 100, primeras enteras de 0 a 100.000, duración de 1 a 1.440 minutos y gasto no negativo.':
+      const badExtra=invalid.some(id=>['traslados','retornos','costoTraslado','costoRetorno'].includes(id));
+      const message=badExtra?'Verifique traslados y contrarreferencias. Cada cantidad positiva requiere un costo neto, incluso si es cero.':invOther?'Revise las entradas. Use porcentajes entre 0 y 100, primeras enteras de 0 a 100.000, duración de 1 a 1.440 minutos y gasto no negativo.':
         !count?'Indique al menos una primera consulta para calcular la agenda.':
         invRates?'Complete costos y precios positivos para las especialidades activas. La valoración quedará pendiente hasta completar los cuatro valores por línea.':'';
       if(status.textContent!==message)status.textContent=message;
@@ -126,10 +134,11 @@
         '<div class="sred-totals">'+renderMetric('Consultas efectivas',n(actos,2),'Primeras y controles')+renderMetric('Cupos previstos',n(cupos),'Entre las dos agendas')+renderMetric('Horas requeridas',n(horas,2),n(minutos)+' minutos por cupo')+'</div></div>';
       if(invRates){output.innerHTML=agenda;return;}
 
+      const extra=(traslado||retorno)?'<div class="sred-details">'+genRow('Traslados de la cohorte',cop(traslado),'Ya incluidos en el costo')+genRow('Contrarreferencias',cop(retorno),'Ya incluidas en el costo')+'</div>':'';
       const headline='<div class="sred-econ">'+sub('Prefactibilidad del pago por evento','Valores estimados de la cohorte en pesos colombianos. La diferencia es previa a los ajustes que se evalúan abajo.')+
         '<div class="sred-totals">'+renderMetric('Costo estimado',cop(cost+fijo),fijo?'Incluye '+cop(fijo)+' adicionales':'Consultas y controles')+
         renderMetric('Valor por evento',cop(value),tasa(fuera)+' fuera de cápita')+
-        renderMetric('Diferencia estimada',cop(net),'Antes de otros gastos',moneyClass(net))+'</div>'+
+        renderMetric('Diferencia estimada',cop(net),'Antes de otros gastos',moneyClass(net))+'</div>'+extra+
         '<p class="sred-fine">El cobro requiere verificar con cada EPS la cobertura, la autorización y la exclusión de cápita. Los valores estimados no acreditan venta contratada, recaudo ni utilidad neta.</p></div>';
       const localDetail=local?'<div class="sred-block">'+sub('Composición del costo y del precio',localData?'La propuesta G14 contempla capitación y evento. El precio por actividad exige revisar el acuerdo con cada pagador.':'Cálculo con sus datos locales. El valor por índice combina una primera consulta y el promedio de controles observados.')+
         '<div class="sred-agenda">'+rows.filter(r=>r.primeras).map(r=>{
@@ -152,7 +161,8 @@
         genRow('Diferencia por hora a '+n(minutos)+' minutos',cop(Math.round(net/horas)),n(horas,2)+' horas de agenda')+
         (minutos===30?'':genRow('Diferencia por hora a 30 minutos',cop(Math.round(net/horas30)),n(horas30,2)+' horas de agenda'))+'</div>'+
         '<p>Un valor negativo señala costos sin cubrir. Para fijar honorarios por hora, primero separe el componente profesional que ya contiene el costo unitario. Confirme la modalidad de contratación y los turnos disponibles.</p></div>';
-      output.innerHTML=headline+agenda+localDetail+sensitivity+threshold;
+      const scope='<aside class="sred-route"><strong>Alcance del portafolio de 2026</strong><p>El CAIMI declara consulta externa de lunes a viernes de 7 a. m. a 7 p. m. No se presume esa disponibilidad para cada especialista. El electrocardiograma ambulatorio se programa en Canaima con orden y cita. El piloto no contabiliza una venta por ECG, imágenes o traslados.</p></aside>';
+      output.innerHTML=headline+agenda+scope+localDetail+sensitivity+threshold;
     }
     if(bi){
       root.addEventListener('input',ev=>{if(ev.target.matches('input[data-sred]'))update();});

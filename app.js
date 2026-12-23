@@ -38,6 +38,7 @@ const nav=[
  ['','unitarios','scale','Costos unitarios','Valores registrados por centro y servicio con producción identificada.'],
  ['','cobertura','table-2','Cobertura 2027','Calidad del costeo en la propuesta comercial de las 14 sedes. Los conteos se mantienen separados de la ejecución mensual.'],
  ['Modelación','distribucion','network','Distribución','Distribuye un costo de apoyo por inductores y verifica el total transferido.'],
+ ['','institucional','layers','Portafolio 2026','Sedes, catálogo de apoyo diagnóstico y condiciones para costear la oferta'],
  ['','red2027','calendar-days','Rutas 2027','Escenarios por cohorte · Consultas especializadas en el CAIMI y decisión para la red'],
  ['','evento','wallet','Venta por evento','CAIMI · Propuesta comercial para 2027. Costos, precios, descuentos y condiciones de reconocimiento.'],
  ['','costeo','calculator','Costeo de servicios','Consulta el costo mensual, calcula el valor por unidad o proyecta un servicio.'],
@@ -168,7 +169,7 @@ function filter(){
  const m=months.filter(m=>state.year==='all'||(state.year==='custom'?m>=state.start&&m<=state.end:m.slice(0,4)===state.year));
  const a=new Set(m),b=new Set(m.map(prev));windowMs=m;focusRows=[];refRows=[];
  for(const r of data)if(match(r)){if(a.has(r.month))focusRows.push(r);if(b.has(r.month))refRows.push(r)}
- if(page==='control'||page==='cargar'||page==='ayuda'||page==='cobertura'||page==='resultados'||page==='costeo'||page==='red2027'||page==='evento'){focusRows=data;windowMs=months;$('#filters').innerHTML='';return}
+ if(page==='control'||page==='cargar'||page==='ayuda'||page==='cobertura'||page==='resultados'||page==='costeo'||page==='institucional'||page==='red2027'||page==='evento'){focusRows=data;windowMs=months;$('#filters').innerHTML='';return}
  const sites=options('site','Toda la E.S.E.');if(BASE.primary.every(s=>sites.some(a=>a[0]===s)))sites.splice(1,0,['__seven','Siete sedes principales']);
  if(network14.size===14&&[...network14].every(s=>sites.some(a=>a[0]===s)))sites.splice(1,0,['__red14','Red de 14 sedes']);
  const ys=[...years.map(y=>[y,range(months.filter(m=>m.startsWith(y)))]),['all','Consolidado '+years.at(-1)+'–'+years[0]],['custom','Personalizado']];
@@ -361,7 +362,7 @@ function excel(){
  XLSX.writeFile(wb,'ESE-CEO-costos.xlsx',{compression:true})
 }
 function exportMenu(){
- if(page==='red2027'){const a=document.createElement('a');a.href='ficha-actuarial.xlsx';a.download='ficha-actuarial.xlsx';a.click();return}if(page==='evento')return window.EventoESE.download();if(page==='costeo')return window.CosteoRapido.exportar();
+ if(page==='institucional'){const a=document.createElement('a');a.href='oferta-2026.xlsx';a.download='oferta-2026.xlsx';a.click();return}if(page==='red2027'){const a=document.createElement('a');a.href='ficha-actuarial.xlsx';a.download='ficha-actuarial.xlsx';a.click();return}if(page==='evento')return window.EventoESE.download();if(page==='costeo')return window.CosteoRapido.exportar();
  if(page==='resultados'){
   if(typeof window.ResultadosESE?.exportar==='function')return window.ResultadosESE.exportar();
   return window.print()
@@ -376,7 +377,7 @@ function exportMenu(){
  $('#pdf').onclick=()=>{dlg.close();window.print()}
 }
 function render(){
- const choice=nav.find(n=>n[1]===page)||nav[0],global=['control','ayuda','cargar','cobertura','resultados','costeo','evento','red2027'].includes(page);
+ const choice=nav.find(n=>n[1]===page)||nav[0],global=['control','ayuda','cargar','cobertura','resultados','costeo','evento','red2027','institucional'].includes(page);
  document.title=page==='bi'?'BI de costos de la E.S.E. Carmen Emilia Ospina':choice[3]+' | BI de costos · E.S.E. Carmen Emilia Ospina';
  $('#heading').innerHTML=`<div class="row5"><div><h1>${page==='bi'?'BI de costos de la E.S.E. Carmen Emilia Ospina':choice[3]}</h1><p>${choice[4]}</p></div>${global?'':`<span class="pill">${icon(data===original?'calendar-days':'shield-check')} ${data===original?'Corte · '+date(months.at(-1)):'Base local · '+num(months.length)+' meses'}</span>`}</div>`;
  markStorage();
@@ -393,6 +394,7 @@ function render(){
   window.ResultadosESE.bind?.(holder);
   return
  }
+ if(page==='institucional'){const node=document.createElement('div');holder.append(node);window.OfertaESE.mount(node,true);$('#export').disabled=false;return}
  if(page==='red2027'){const node=document.createElement('div');holder.append(node);window.RedESE.mount(node,true);$('#export').disabled=false;return}
  if(page==='evento'){window.EventoESE.mount(holder,true);$('#export').disabled=false;return}
  if(page==='costeo'){
@@ -433,7 +435,7 @@ $('#filters').onchange=e=>{
 };
 $('#filters').onclick=e=>{if(e.target.closest('#clear')){resetFilters();render();$('#year').focus()}};
 holder.addEventListener('click',e=>{
- if(['costeo','distribucion','cargar','cobertura','resultados','evento','red2027'].includes(page))return;
+ if(['costeo','distribucion','cargar','cobertura','resultados','evento','red2027','institucional'].includes(page))return;
  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if('graph' in d){chartKind=d.graph;graph()}
  if('cat' in d){state.cat=state.cat===d.cat?'':d.cat;render();window.scrollTo(0,0)}

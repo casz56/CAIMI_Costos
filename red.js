@@ -19,7 +19,7 @@ const routes=[
 '890283 · Primera vez / 890383 · Control','Separar la interconsulta 890483 solicitada durante otra atención. Se registraron 29 en la red y ninguna en CAIMI. Confirmar ámbito y pago antes de ofertarla.',
 'El uso general observado en 134 primeras consultas fue de 41 días de control. Solo se observaron índices en mayo y junio. Recalcular con los casos que tengan orden de egreso.'],
 ['Cardiorrenal','Estudiar una agenda de Medicina interna','329 · Por habilitar en CAIMI','1.905','adultos con dos o más familias principales','439','con Interna o Familiar','179','con AH o AU por cualquier causa',
-'Coordinar la atención de hipertensión, diabetes y enfermedad renal crónica con Canaima. Estudiar una extensión presencial si persisten esperas documentadas y mejora el acceso neto de la red.',
+'El portafolio ubica el ECG programado en Canaima. Conciliar los 1.643 ECG de ámbito 1 del CAIMI antes de proyectar otra agenda. Coordinar el control de hipertensión, diabetes y enfermedad renal con Canaima. Estudiar una extensión presencial si persisten esperas documentadas y mejora el acceso neto de la red.',
 'Las 2.997 consultas de Interna se registraron en Canaima. Al incluir diagnósticos relacionados, el grupo de dos o más familias pasa de 1.905 a 5.763 documentos. Verificar estadio y seguimiento por EPS.',
 '890266 · Primera vez / 890366 · Control','No desplazar capacidad de Canaima. Verificar REPS local, profesional, soporte diagnóstico y retorno. El catálogo comercial por sí solo no habilita esta actividad.',
 'En Canaima se observaron 113 días de control por 690 primeras. Transferir esa frecuencia a 20 primeras supondría 23,28 actos. El análisis económico independiente está en la página 5 del portafolio.'],
@@ -40,13 +40,13 @@ const capNames={camasPediatricas:'Camas pediátricas',camasAdultos:'Camas de adu
 function mount(root,bi=false){
  let page=bi?4:0,route=0,zone=0,site='CAIMI',days=30,kind=0;
  const pages=['Rutas clínicas','RIPS y episodios','Sedes y especialistas','Cruce de facturación',bi?'Simular cohorte':'Costo y riesgo','Acuerdo EPS'];
- root.innerHTML=`<section class="rd"><div class="rd-top"><div><div class="rd-tag">PORTAFOLIO 2027 &nbsp; / &nbsp; 14 SEDES</div><h2>${bi?'Costo de una ruta de atención':'Qué puede resolver el CAIMI'}</h2></div><div class="rd-links">${link('Ficha técnica','portafolio.pdf')}${link('Perfil de red','perfil-red.pdf')}<a href="ficha-actuarial.xlsx" download>Modelo Excel ↓</a></div></div>${tabs('page',pages,page)}<div class="rd-main"></div></section>`;
+ root.innerHTML=`<section class="rd"><div class="rd-top"><div><div class="rd-tag">PORTAFOLIO 2027 &nbsp; / &nbsp; 14 SEDES</div><h2>${bi?'Costo de una ruta de atención':'Qué puede resolver el CAIMI'}</h2></div><div class="rd-links">${link('Ficha técnica','portafolio.pdf')}${link('Perfil de red','perfil-red.pdf')}<a href="#institucional">Portafolio 2026 →</a><a href="ficha-actuarial.xlsx" download>Modelo Excel ↓</a></div></div>${tabs('page',pages,page)}<div class="rd-main"></div></section>`;
  const area=root.querySelector('.rd-main');
  function paint(){
  let html='';
  if(page===0){
  let a=routes[route];
- html=`<div class="rd-intro"><b>Decisión propuesta</b> · Estructurar dos agendas de mediana complejidad y evaluar una tercera con Canaima. Exigir demanda adicional, capacidad y reconocimiento por EPS antes de abrir cupos.</div>${tabs('route',routes.map(x=>x[0]),route)}
+ html=`<div class="rd-intro"><b>Decisión propuesta</b> · Ampliar el seguimiento materno y pediátrico que la red ya presta. Evaluar una tercera agenda con Canaima. Exigir demanda adicional, capacidad y reconocimiento por EPS antes de abrir cupos.</div>${tabs('route',routes.map(x=>x[0]),route)}
  <div class="rd-h"><h3>${a[1]}</h3><span>${a[2]}</span></div>${kpis([[a[3],a[4]],[a[5],a[6]],[a[7],a[8]]])}
  <div class="rd-split"><div><h4>Servicio propuesto</h4><p>${a[9]}</p><h4>${a[11]}</h4><p>${a[12]}</p></div><div><h4>Qué sustenta la decisión</h4><p>${a[10]}</p><p>${a[13]}</p></div></div>
  <div class="rd-links"><button data-rd-page="1">Consultar episodios →</button><button data-rd-page="${route<2?4:2}">${route<2?'Ver costo y agenda':'Contrastar con REPS'} →</button></div><small>RIPS de enero a septiembre de 2026. Remisiones de julio de 2025 a junio de 2026. El escenario económico cubre las dos primeras rutas.</small>`;
@@ -63,12 +63,12 @@ function mount(root,bi=false){
  <small>Se muestran edades y sexo identificados en US. Los RIPS permiten describir el sexo registrado. La identidad de género no está disponible. La raya indica reserva de celdas pequeñas y complementarias o falta de dato. Ver detalles de faltantes en el perfil de red.</small>`;
  }
  if(page===2){
- const s=C.sedes.find(x=>x.sede===site),t=D.sedes.find(x=>x.nombre===site),serv=site==='CAIMI'?C.caimi.map(o=>[o.codigo,o.servicio,o.complejidad,fm(o.horasSemana)]):s.serviciosJulio.map(o=>[o,C.catalogo[o]]);
+ const pf=window.InstData.sites.find(x=>x.sede===site),s=C.sedes.find(x=>x.sede===site),t=D.sedes.find(x=>x.nombre===site),serv=site==='CAIMI'?C.caimi.map(o=>[o.codigo,o.servicio,o.complejidad,fm(o.horasSemana)]):s.serviciosJulio.map(o=>[o,C.catalogo[o]]);
  html=`<div class="rd-h"><h3>Oferta y capacidad registrada</h3><label>Sede &nbsp;<select data-rd-site>${C.sedes.map(o=>`<option ${site===o.sede?'selected':''}>${o.sede}</option>`).join('')}</select></label></div>
  ${kpis([[fm(t.ac),'consultas AC · enero a septiembre'],[fm(t.e30),'episodios a 30 días'],[serv.length,'servicios declarados · '+(site==='CAIMI'?'17 dic':'23 jul')]])}
- <p><b>Capacidad del 14 de diciembre</b> · ${s.capacidadDiciembre?Object.entries(s.capacidadDiciembre).map(([n,x])=>capNames[n]+' '+x).join(' &nbsp; · &nbsp; '):'Sin recurso consignado en el corte disponible'}</p>
+ ${pf?box(pf.sede+" · Zona "+pf.zona+" · "+(pf.consulta||"Horario por confirmar"),pf.observaciones[0]||"Confirmar agenda disponible."):""}<p><b>Capacidad del 14 de diciembre</b> · ${s.capacidadDiciembre?Object.entries(s.capacidadDiciembre).map(([n,x])=>capNames[n]+' '+x).join(' &nbsp; · &nbsp; '):'Sin recurso consignado en el corte disponible'}</p>
  ${tb(['REPS','Servicio',...(site==='CAIMI'?['Complejidad','Horas / semana']:[])],serv)}
- <small>${s.reps} · Las 14 declaraciones de julio suman 115 servicios por sede. El consolidado de diciembre anuncia 119 y solo aporta la primera página. Para el CAIMI se usa el detalle de diciembre. Confirmar las novedades de cada sede.</small>
+ <small>${s.reps} · Las 14 declaraciones de julio suman 115 servicios por sede. La primera página del consolidado del 14 de diciembre permite revisar 50 de los 119 pares. En Portafolio 2026 se pueden contrastar los cortes. Para el CAIMI se usa el detalle de diciembre. Confirmar las novedades de cada sede.</small>
  <h3>Profesionales y capacidad de agenda</h3>
  ${tb(['E.S.E. · enero y marzo','Códigos profesionales','Citas cumplidas','Días con actividad'],C.especialistas.map(o=>[o.servicio,o.codigosProfesional,fm(o.cumplidas),o.diasConCumplida]))}
  <small>Muestra de comprobantes. Un código profesional puede repetirse entre sedes. La planta tiene 146 filas, incluidas 17 con retiro. El horario declarado no demuestra horas libres ni dedicación contractual.</small>
