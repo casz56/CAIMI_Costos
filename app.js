@@ -37,7 +37,10 @@ const nav=[
  ['','series','chart-line','Evolución mensual','Compara períodos equivalentes y revisa las variaciones por componente.'],
  ['','unitarios','scale','Costos unitarios','Valores registrados por centro y servicio con producción identificada.'],
  ['','cobertura','table-2','Cobertura 2027','Calidad del costeo en la propuesta comercial de las 14 sedes. Los conteos se mantienen separados de la ejecución mensual.'],
- ['Modelación','distribucion','network','Distribución','Distribuye un costo de apoyo por inductores y verifica el total transferido.'],
+ ['Simuladores','protocolos','calculator','Costeo por protocolo','Calcula el costo de un acto a partir de sus recursos, tiempos y costos compartidos.'],
+ ['','inductores','network','Facturas e inductores','Asigna por centro los costos y gastos medidos. Distribuye el saldo común y comprueba la diferencia.'],
+ ['','historial','clock-3','Historial de escenarios','Versiones locales de protocolos y asignaciones · Independientes de la base contable.'],
+ ['Análisis de servicios','distribucion','network','Reparto de apoyo','Distribuye un costo de apoyo por inductores y verifica el total transferido.'],
  ['','institucional','layers','Portafolio 2026','Sedes, catálogo de apoyo diagnóstico y condiciones para costear la oferta'],
  ['','red2027','calendar-days','Rutas 2027','Escenarios por cohorte · Consultas especializadas en el CAIMI y decisión para la red'],
  ['','evento','wallet','Venta por evento','CAIMI · Propuesta comercial para 2027. Costos, precios, descuentos y condiciones de reconocimiento.'],
@@ -169,7 +172,7 @@ function filter(){
  const m=months.filter(m=>state.year==='all'||(state.year==='custom'?m>=state.start&&m<=state.end:m.slice(0,4)===state.year));
  const a=new Set(m),b=new Set(m.map(prev));windowMs=m;focusRows=[];refRows=[];
  for(const r of data)if(match(r)){if(a.has(r.month))focusRows.push(r);if(b.has(r.month))refRows.push(r)}
- if(page==='control'||page==='cargar'||page==='ayuda'||page==='cobertura'||page==='resultados'||page==='costeo'||page==='institucional'||page==='red2027'||page==='evento'){focusRows=data;windowMs=months;$('#filters').innerHTML='';return}
+ if(page==='control'||page==='cargar'||page==='ayuda'||page==='cobertura'||page==='resultados'||page==='costeo'||['protocolos','inductores','historial'].includes(page)||page==='institucional'||page==='red2027'||page==='evento'){focusRows=data;windowMs=months;$('#filters').innerHTML='';return}
  const sites=options('site','Toda la E.S.E.');if(BASE.primary.every(s=>sites.some(a=>a[0]===s)))sites.splice(1,0,['__seven','Siete sedes principales']);
  if(network14.size===14&&[...network14].every(s=>sites.some(a=>a[0]===s)))sites.splice(1,0,['__red14','Red de 14 sedes']);
  const ys=[...years.map(y=>[y,range(months.filter(m=>m.startsWith(y)))]),['all','Consolidado '+years.at(-1)+'–'+years[0]],['custom','Personalizado']];
@@ -330,6 +333,7 @@ function quality(){
  const dbhead=panel(esc(source),range(months)+' · Base completa, independiente de los filtros',`<div class="db-summary"><div><span>Períodos</span><b>${months.length} meses</b></div><div><span>Centros</span><b>${num(unique(data,'code').length)}</b></div><div><span>Registros agrupados</span><b>${num(data.length)}</b></div><div><span>Costo registrado</span><b>${money(total(data))}</b></div></div><div class="fit db-actions"><a href="#cargar" class="btn primary">${icon('upload')} Actualizar meses</a><button class="btn" id="saveAll">${icon('download')} Copia completa CSV</button>${snapshot?.meta.undo?'<button class="btn" id="undo">'+icon('history')+' Deshacer último cambio</button>':''}</div><p class="meta">${active?'La serie publicada excluye los tres libros acumulados. Los ceros de la matriz original no generan una fila adicional.':'Al volver a abrir este sitio, se recupera tu base de este navegador. La copia completa permite trasladar los datos a otro perfil o equipo.'}</p>`,
   !storageIssue?`<span class="pill">${icon('shield-check')} ${stale?'Actualización pendiente':last?'Último guardado · '+esc(storedAt(last.stamp)):'Serie original'}</span>`:'');
  return `<div class="mainstack">${dbhead}
+ ${window.Importar?.traza?.(snapshot)||''}
  ${panel('Calendario de costos','Elige un mes para consultarlo en el BI.',calendar,'<div class="db-legend"><span>Serie ESE</span><span>Local</span><span>Sin datos</span></div>')}
  ${gaps.length?tip('Meses intermedios sin registro · '+gaps.slice(0,26).join(', ')+(gaps.length>26?'…':''),true):''}
  ${unsited.length?tip(num(unsited.length)+' registros sin sede con un total de '+money(total(unsited))+'. Revisa la equivalencia del centro antes de asignarlo.',true):''}
@@ -362,6 +366,7 @@ function excel(){
  XLSX.writeFile(wb,'ESE-CEO-costos.xlsx',{compression:true})
 }
 function exportMenu(){
+ if(['protocolos','inductores','historial'].includes(page))return window.TallerCEO.export('xlsx');
  if(page==='institucional'){const a=document.createElement('a');a.href='oferta-2026.xlsx';a.download='oferta-2026.xlsx';a.click();return}if(page==='red2027'){const a=document.createElement('a');a.href='ficha-actuarial.xlsx';a.download='ficha-actuarial.xlsx';a.click();return}if(page==='evento')return window.EventoESE.download();if(page==='costeo')return window.CosteoRapido.exportar();
  if(page==='resultados'){
   if(typeof window.ResultadosESE?.exportar==='function')return window.ResultadosESE.exportar();
@@ -377,7 +382,7 @@ function exportMenu(){
  $('#pdf').onclick=()=>{dlg.close();window.print()}
 }
 function render(){
- const choice=nav.find(n=>n[1]===page)||nav[0],global=['control','ayuda','cargar','cobertura','resultados','costeo','evento','red2027','institucional'].includes(page);
+ const choice=nav.find(n=>n[1]===page)||nav[0],global=['control','ayuda','cargar','cobertura','resultados','costeo','evento','red2027','institucional','protocolos','inductores','historial'].includes(page);
  document.title=page==='bi'?'BI de costos de la E.S.E. Carmen Emilia Ospina':choice[3]+' | BI de costos · E.S.E. Carmen Emilia Ospina';
  $('#heading').innerHTML=`<div class="row5"><div><h1>${page==='bi'?'BI de costos de la E.S.E. Carmen Emilia Ospina':choice[3]}</h1><p>${choice[4]}</p></div>${global?'':`<span class="pill">${icon(data===original?'calendar-days':'shield-check')} ${data===original?'Corte · '+date(months.at(-1)):'Base local · '+num(months.length)+' meses'}</span>`}</div>`;
  markStorage();
@@ -394,6 +399,10 @@ function render(){
   window.ResultadosESE.bind?.(holder);
   return
  }
+ if(['protocolos','inductores','historial'].includes(page)){
+ const node=document.createElement('div');holder.append(node);
+ window.TallerCEO.mount(node,page,data,months,source+(snapshot?.meta?.rev&&data!==original?' · Revisión '+String(snapshot.meta.rev).slice(0,10):''),toast,icon);
+ $('#export').disabled=false;return}
  if(page==='institucional'){const node=document.createElement('div');holder.append(node);window.OfertaESE.mount(node,true);$('#export').disabled=false;return}
  if(page==='red2027'){const node=document.createElement('div');holder.append(node);window.RedESE.mount(node,true);$('#export').disabled=false;return}
  if(page==='evento'){window.EventoESE.mount(holder,true);$('#export').disabled=false;return}
@@ -412,6 +421,8 @@ function render(){
   return
  }
  holder.innerHTML=({bi:overview,sedes:areaPage,centros:()=>ledger(true),cuentas:()=>ledger(false),series:trend,unitarios:unitsTable,control:quality,ayuda:help})[page]();
+ if(page==='bi'||page==='ayuda')holder.insertAdjacentHTML('afterbegin','<div class="tl-links"><a href="#protocolos">Costear por protocolo →<span>Recursos, tiempos, capacidad y margen por servicio.</span></a><a href="#inductores">Distribuir una factura →<span>Directos y prorrateo de costos o gastos por centro.</span></a><a href="#historial">Historial y respaldo →<span>Abrir versiones y conservar las simulaciones.</span></a></div>');
+ if(page==='ayuda'||page==='control')holder.insertAdjacentHTML('afterbegin','<div class="tl-method"><a href="guia-costos.pdf?v=2.0" target="_blank" rel="noopener">Manual de la Oficina de Costos ↗</a><a href="#cargar">Cargar y validar Índigo</a><a href="#historial">Respaldar escenarios</a></div>');
  if($('#chart'))graph();
  if($('#ledger'))showLedger()
 }
@@ -425,7 +436,7 @@ navEl.innerHTML=nav.map(([section,key,ic,name])=>(section?'<div class="groupHead
 $$('[data-icon]').forEach(el=>el.insertAdjacentHTML('afterbegin',icon(el.dataset.icon)));
 $('#toggle').onclick=()=>{if(document.body.classList.contains('open'))closeNav();else{document.body.classList.add('open');$('#veil').hidden=false;$('#toggle').setAttribute('aria-expanded','true');$('#nav a').focus()}};
 $('#veil').onclick=closeNav;navEl.onclick=closeNav;
-$('#print').onclick=()=>window.print();$('#export').onclick=exportMenu;
+$('#print').onclick=()=>['protocolos','inductores','historial'].includes(page)?window.TallerCEO.export('pdf'):window.print();$('#export').onclick=exportMenu;
 $('#close').onclick=()=>dlg.close();
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('open')){closeNav();$('#toggle').focus()}});
 $('#filters').onchange=e=>{
@@ -435,7 +446,7 @@ $('#filters').onchange=e=>{
 };
 $('#filters').onclick=e=>{if(e.target.closest('#clear')){resetFilters();render();$('#year').focus()}};
 holder.addEventListener('click',e=>{
- if(['costeo','distribucion','cargar','cobertura','resultados','evento','red2027','institucional'].includes(page))return;
+ if(['costeo','distribucion','cargar','cobertura','resultados','evento','red2027','institucional','protocolos','inductores','historial'].includes(page))return;
  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if('graph' in d){chartKind=d.graph;graph()}
  if('cat' in d){state.cat=state.cat===d.cat?'':d.cat;render();window.scrollTo(0,0)}

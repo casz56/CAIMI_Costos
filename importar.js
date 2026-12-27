@@ -2,15 +2,15 @@
 (()=>{
 'use strict';
 const fields={
- month:['Período','periodo|periodo contable|periodo mes|ano mes|mes ano|fecha|fecha de registro|fecha de movimiento|mes|month'],
+ month:['Período','periodo|periodo contable|periodo mes|periodo de costeo|fecha contabilizacion|fecha de contabilizacion|mes costo|ano mes|mes ano|fecha|fecha de registro|fecha de movimiento|mes|month'],
  year:['Año separado','ano|vigencia|year'],
- code:['Código de centro','codigo|codigo de centro|codigo centro|codigo centro costo|codigo centro de costo|codigo de centro de costo|cod centro|cod centro costo|centro codigo|code|cod|ceco'],
- name:['Centro de costo','centro|nombre|nombre centro|nombre de centro|centro costo|centro de costo|centro de costos|nombre centro de costos|nombre centro de costo|name'],
+ code:['Código de centro','codigo|codigo de centro|codigo centro|codigo centro costo|codigo centro de costo|codigo de centro de costo|codigo de centro de costos|codigo centro de costos|codigo centro costos|centrocosto codigo|centro costo codigo|centro de costo codigo|centro de costos codigo|cod centro de costo|cod centro de costos|cod centro|cod centro costo|centro codigo|code|cod|ceco'],
+ name:['Centro de costo','centro|nombre|nombre centro|nombre de centro|centro costo|centro de costo|centro de costos|nombre centro de costos|nombre centro de costo|centro costo nombre|centro de costo nombre|centro de costos nombre|name'],
  site:['Sede','sede|punto de atencion|centro de atencion|unidad hospitalaria|nombre sede|site'],
- type:['Tipo de centro','tipo|tipo de centro|tipo centro|clase centro|type|grupo'],
- category:['Concepto','tipo de detalle|tipo detalle|concepto|categoria|componente|detalle|rubro|grupo de costo|tipo de costo|category'],
- amount:['Valor en COP','valor|valor cop|valor total|valor neto|importe|total|costo|costo total|monto|costo cop|valor pesos|amount|total previo reparto|total cop'],
- account:['Cuenta contable','cuenta contable numero|codigo cuenta contable|cuenta contable|cuenta|numero cuenta|codigo cuenta|account'],
+ type:['Tipo de centro','tipo|tipo de centro|tipo centro|tipo centro de costo|tipo centro de costos|tipo de centro de costo|tipo de centro de costos|clase centro|type|grupo'],
+ category:['Concepto','tipo de detalle|tipo detalle del costo|tipo detalle|tipo detalle costo|concepto|categoria|componente|detalle|rubro|grupo de costo|tipo de costo|category'],
+ amount:['Valor en COP','valor|valor cop|valor movimiento|valor costo|valor del costo|valor total cop|valor total|valor neto|importe|total|costo|costo total|monto|costo cop|valor pesos|amount|total previo reparto|total cop'],
+ account:['Cuenta contable','cuenta contable numero|numero de cuenta contable|codigo cuenta contable|cuenta contable codigo|cuenta contable|cuenta|numero cuenta|codigo cuenta|account'],
  detail:['Detalle de cuenta','cuenta contable nombre|detalle cuenta|nombre cuenta|descripcion cuenta|nombre cuenta contable|detail'],
  service:['Servicio','servicio|nombre servicio|cups|codigo cups|unidad funcional|service'],
  units:['Unidades producidas','unidades|unidades producidas|produccion|volumen|cantidad producida|units'],
@@ -23,14 +23,21 @@ const fields={
 const wide=['labor','general','supplies','assets','pharmacy'];
 const names=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const block=/(^| )(nit|terceros?|cedula|nombres? del? (empleado|usuario|paciente)|afiliado|telefono|direccion|movil|paciente|persona|documento|identificacion|correo|empleado|proveedor|contratista|apellido|historia clinica|usuario|email|celular|dni|salario)( |$)/;
-const annual=/(^| )(ano|anual|acumulados?|ytd|consolidado anual|resumen anual)( |$)/;
+const annual=/(^| )(ano|anual|anuales|acumulados?|acumuladas?|ytd|consolidado anual|resumen anual|trimestr(?:e|al)|semestr(?:e|al)|bimestr(?:e|al)|q[1-4])( |$)/;
+const seedDigests={"2024-01":"26cbfca371f015e0369ba6ca571581cd547def4ebb9c61bc6cccd02276235a9f","2024-02":"17ae7a6637f8d84b6f14e189c0c62e7601c99d73521314b72cfa4d33748d73f4","2024-03":"ef13d97362c1d30184627bf1199af89dd2666c0e5739eb4e81e338778aac317b","2024-04":"83eb594921b2156c0ed31fc36edb57ad22caa9ea15fd1544d2ccd4386f6445fa","2024-05":"9bbdd494d82f06a0642b1f76072eea33fd14c091976347eeec3f11d5d9dc9cb0","2024-06":"489d064625151440be23081ce706635ae3cbaee512c0aa54febef71a34599636","2024-07":"bf713cbec9bf136f1723e0f901867b051eb60d7b79ff78c1952d387222504be9","2024-08":"2d3ff716db6061538e84c82f19fb9f20c5ef79c29da26545b579c13634ea685d","2024-09":"c7aa4ae8aad14c55df3a043185e306b3f8285f228eb50a58b692826e8fb27f3d","2024-10":"bc91b631400b27831c8f85c180388cd1a78392bdbf0bcbbd00f5f39bb572fcbc","2024-11":"c8aeb16d10ca6aa0634b22e6b2a010b30ac37a8b22a041706ab76c686f6809a7","2024-12":"737fc85e23df89c0e494fb029c471c00b28e262a288ef67d1b257a9ab3729f14","2024-acumulado":"751830c55d87103d5f95516f5506dacd579c3e0b2e5f02f110d8940a733c6612","2025-01":"4350170b1b4fcaae24a8e32f44af68dd641b85a84a0765d69730546448df85df","2025-02":"6cbb11e2a34f5d8c97acc3d89490a2db80d35bf21df29c54c9ec3f3bfb05908e","2025-03":"2abd0131800f682f52ecad9e8d3946e82db6589de71ad500614f8d466d12e1a9","2025-04":"7ae486868e9e0313b6f9385a086316ea783e7b7997e3772fa1aee6695beb13a6","2025-05":"8cde18a7d3386cc8cedfec9276285ece2640ca7fa968541c18d6572ad60b729b","2025-06":"182c7d951237758d7d46206a1e3024ac0d8a650415682040394edb45c0cdf607","2025-07":"419cdc193e0bebed7610a2cb0331c1707c474e1e0bba2feba56c1065c88554c9","2025-08":"588e004796542039d734404036ed5af1b66875a4cb9dc6985e559fe50c40b042","2025-09":"9dc310d4186d8de1ea5d0381ffc793fdacf784f96b51a96350fcf10f3f3cf9c9","2025-10":"f703786f7f773cafe58bedcbf5fd98d94726ce68445b9b2d34b3137e0f5c1547","2025-11":"59edc9620425ee74c811b0346b258828e47e5f9eac15b6ce9405e8e3f505c9e4","2025-12":"948525e469f737dfe379dbd4b4cee67cc36ca8b006e38e2579b5cf487560cc39","2025-acumulado":"519a478fce70440247caa6cb95f806135b4f4f3e4d883cfa3203b8423d2fa918","2026-01":"982db7dc2de4086cac5ba3a7c8ffb80641c3ab29fe32868d0f0a0800b8469872","2026-02":"6293f4a197221185a740af7c1a32ca13e73509e62eb9a7c9cde97c0acc049d3c","2026-03":"de92f8bd740c5d4065e9eae3f03fc8f25e27bdc77d9bfa0b457b9f22afec00d2","2026-04":"dff32dde630a11e249eff53c0989871ea591aabe023ca757ea43bd2ae26d66d5","2026-05":"4c951190d1ca9f5033657a378836ad3ff14bd5aad539937bb77eaaa9f4c20ed7","2026-06":"abb7e510137047a182935c4faec07b1d263dda53af7cd02eec49740d0f9eb3ae","2026-07":"713f79fc966d1ab60c6223671390d35a7d66e12d4343709e4306b71403279526","2026-08":"62827327b5292d010e3c53d17830f7824d45353bb5db290620a5659c953f2334","2026-09":"25ca038c65a056e2a0580cd376012c9eb2fae3a6f2a7d78dea19ff6d71c76a77","2026-acumulado":"f9ff68b7416b3264b4bf8cd2ec350f29623c6f47242893c625f23fbacc30894c"};
+const matchDigest=hash=>hash?Object.keys(seedDigests).find(k=>seedDigests[k]===hash):null;
+const hash=async bytes=>globalThis.crypto?.subtle?Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join(''):'';
+const image=s=>s?esc(s.slice(0,16))+'…':'Sin huella';
+const audit=()=>typeof BASE!=='undefined'?BASE.control:[];
+const seedCatalog=new Map((typeof BASE!=='undefined'?BASE.data:[]).map(r=>[r[1],{site:r[0],name:r[2],group:r[3]}]));
+const fmtDate=t=>t?new Date(t).toLocaleString('es-CO',{hourCycle:'h23'}):'Serie de origen';
 const clean=v=>String(v??'').trim().replace(/[\s\u0000-\u001f]+/g,' ');
 const norm=v=>clean(v).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 const esc=v=>String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 const number=n=>n.toLocaleString('es-CO',{maximumFractionDigits:2}),money=v=>'$'+v.toLocaleString('es-CO',{minimumFractionDigits:2,maximumFractionDigits:2});
 const lookup=new Map();
 for(const [key,[,aliases]] of Object.entries(fields))for(const a of aliases.split('|'))lookup.set(a,key);
-const keyFor=v=>lookup.get(norm(v))||'';
+const keyFor=v=>{const n=norm(v);return lookup.get(n)||lookup.get(n.replace(/\b(nro|no|numero)\b/g,'numero'))||''};
 function fieldMap(labels){
  const map={};
  labels.forEach((t,i)=>{let k=keyFor(t);if(k && map[k]==null)map[k]=i});
@@ -61,7 +68,7 @@ function currency(v,mode){
  return Number.isSafeInteger(cents)?(neg?-cents:cents):null;
 }
 function period(candidate,isFile=false,yr=''){
- if(typeof candidate==='number'&&!yr&&candidate>=20000&&candidate<73050){
+ if(typeof candidate==='number'&&candidate>=20000&&candidate<73050){
   const d=window.XLSX.SSF.parse_date_code(candidate);
   candidate=d?d.y+'-'+d.m:'';
  }
@@ -139,21 +146,52 @@ function makeSheet(file,sheet,data,selected){
    rows.push([i+1,values,r.length>labels.length&&r.slice(labels.length).some(v=>clean(v))]);
   }
  }
+ const keys=labels.map(norm),pos=n=>keys.indexOf(n);
+ const positions=['distribucion primaria','distribucion secundaria','costo total','facturado'].map(pos);
+ if(positions.every(n=>n>=0)){
+  const lines=[],seenCodes=new Set();let invalid=0;
+  for(const [idx,raw] of rows){
+   const type=mapType(raw[map.type]),code=clean(raw[map.code]),name=clean(raw[map.name]);
+   if(type==='Sin clasificar')continue;
+   const a=positions.map(j=>currency(raw[j],'auto'));
+   if(!code||!name||a.slice(0,3).some(v=>v==null)||(a[3]==null&&clean(raw[positions[3]]))||seenCodes.has(code)){invalid++;continue}
+   seenCodes.add(code);
+   const [primary,secondary,total,bill]=a;
+   lines.push([idx,code,name,type,primary,secondary,total,bill,total-primary-secondary]);
+  }
+  return {file,sheet,header:header+1,control:{lines,invalid},enabled:false}
+ }
+ if((pos('sede')>=0&&pos('nombre entidad')>=0&&pos('valortotal')>=0)||pos('total factura')>=0||pos('ventas netas reconocidas cop')>=0){
+  throw Error('La hoja contiene facturación o ventas. Solo se admiten costos mensuales en esta sección. Las ventas reconocidas se cargan por separado en Ventas y resultados.')
+ }
  const stem=file.replace(/\.[^.]+$/,'');
  const annualFlag=annual.test(norm(stem))||annual.test(norm(sheet));
  const fileYears=[...new Set(norm(stem).match(/\b(?:19|20)\d{2}\b/g))];
  const fileYear=fileYears.length===1?fileYears[0]:'';
+ const native=['code','name','type','category','account','detail','amount'].every(k=>map[k]!=null)&&norm(used[map.category]).includes('detalle');
  const sheetMonth=period(sheet,true,fileYear||''),ym=sheetMonth||period(sheet,true)||period(stem,true);
- return {file,sheet,labels:used,rows,map,format,ym,header:header+1,mode:'auto',omitted:omitted.filter(Boolean).length,annual:annualFlag&&(!sheetMonth&&map.month==null||annual.test(norm(sheet))||/\b(acumulados?|anual|ytd)\b/.test(norm(stem))),error:'',enabled:selected};
+ const periodLabel=norm(sheet)||'',stemLabel=norm(stem);
+ const cumulative=x=>annual.test(x.replace(/\bano\b/g,''));
+ const multiPeriod=annualFlag&&(cumulative(periodLabel)||cumulative(stemLabel)&&!sheetMonth||!ym&&map.month==null);
+ return {file,sheet,native,labels:used,rows,map,format,ym,header:header+1,mode:'auto',omitted:omitted.filter(Boolean).length,annual:multiPeriod,error:'',enabled:selected};
 }
 async function readSource(file){
  const ext=file.name.split('.').pop().toLowerCase();
  if(!['xlsx','xls','csv','txt','tsv'].includes(ext))throw Error('Use Excel, CSV, TSV o TXT. Extraiga antes los archivos comprimidos.');
  if(file.size>40*1024*1024)throw Error('Divida este archivo en partes menores de 40 MB.');
  if(!file.size)throw Error('El archivo está vacío.');
- const data=await file.arrayBuffer();
- if(!['xls','xlsx'].includes(ext)){const item=makeSheet(file.name,'',splitText(decode(data)),true);if(item.annual)item.enabled=false;return [item]}
+ const data=await file.arrayBuffer(),digest=await hash(data),sourceMonth=matchDigest(digest);
+ const decorate=(item,ordinal=1)=>{
+  Object.assign(item,{digest,ordinal,ext});
+  if(sourceMonth?.endsWith('acumulado')){item.annual=true;item.enabled=false}
+  if(sourceMonth&&!item.annual){item.ym=sourceMonth;item.sourceMonth=sourceMonth}
+  return item
+ };
+ if(!['xls','xlsx'].includes(ext)){const item=makeSheet(file.name,'',splitText(decode(data)),true);if(item.annual||item.control)item.enabled=false;return [decorate(item)]}
  if(!window.XLSX)throw Error('No se pudo iniciar el lector de Excel. Recargue la aplicación.');
+ const sig=new Uint8Array(data,0,Math.min(data.byteLength,8));
+ if(ext==='xlsx'&&!(sig[0]===80&&sig[1]===75&&sig[2]===3&&sig[3]===4))throw Error('La extensión XLSX no coincide con el contenido. Descargue otra vez el libro o seleccione el plano con su extensión correcta.');
+ if(ext==='xls'&&!(sig[0]===208&&sig[1]===207&&sig[2]===17&&sig[3]===224)&&!/^\s*<(?:html|table|\?xml|!doctype)/i.test(decode(data.slice(0,250))))throw Error('El archivo XLS no es un libro legible. Revise su formato antes de cargarlo.');
  let book;
  try{book=XLSX.read(data,{dense:true,type:'array',cellText:false,cellFormula:true,cellHTML:false,cellStyles:false,raw:true})}
  catch{throw Error('No se pudo leer el libro. Verifique que sea Excel y que no tenga contraseña.')}
@@ -173,8 +211,9 @@ async function readSource(file){
     }
    }
    const item=makeSheet(file.name,name,data,enabled);
+   decorate(item,i+1);
    const exported=book.SheetNames.includes('Registro')&&book.SheetNames.includes('Serie mensual')&&book.SheetNames.includes('Alcance');
-   if(item.annual||(exported&&name!=='Registro')||book.SheetNames.length>1&&((item.map.amount==null&&item.format!=='wide')||(item.map.code==null&&item.map.name==null)))item.enabled=false;
+   if(item.control||item.annual||(exported&&name!=='Registro')||book.SheetNames.length>1&&((item.map.amount==null&&item.format!=='wide')||(item.map.code==null&&item.map.name==null)))item.enabled=false;
    return item;
   }catch(e){return {file:file.name,sheet:name,enabled:false,error:e.message}}
  });
@@ -187,10 +226,12 @@ for(const [alias,name] of [['granjas','Las Granjas'],['palmas','Las Palmas'],['c
 function analyze(item,siteFor){
  for(const x of window.CoberturaG14||[])canonicalSites.set(norm(x.site),x.site);
  const {map,format,ym,mode}=item;
+ const trace=new Map(),unknown=new Map(),mismatch=new Set();
  const wideMode=format==='wide',cols=wide.filter(x=>map[x]!=null);
  const messages=[],rows=[],months=new Set(),seen=new Set(),groups=new Map(),unitsSeen=new Set(),totals=new Set(),details=new Set();
  let accepted=0,rejected=0,repeated=0,negative=0,cents=0,unitConflict=0;
  const fail=reason=>({reason,rows:[],messages:[],accepted:0,rejected:0});
+ if(item.sourceMonth&&(ym!==item.sourceMonth||map.month!=null))return fail('La huella corresponde a '+item.sourceMonth+' de la serie institucional. Conserve ese período para evitar duplicar el mes bajo otro nombre.');
  if(map.code==null&&map.name==null)return fail('Asigne el código o el nombre del centro de costo.');
  if(wideMode?!cols.length:map.amount==null)return fail(wideMode?'Seleccione al menos un componente de costo.':'Seleccione la columna de valor.');
  if(map.month==null&&!period(ym))return fail('Indique el mes de este archivo o asigne la columna de período.');
@@ -205,9 +246,14 @@ function analyze(item,siteFor){
   if([name,code,at('category')].some(x=>/^(?:sub ?total|total(?:es)?|gran total|acumulados?)(?: |$)/.test(norm(x)))){reject('Total o subtotal excluido para evitar doble conteo.');continue}
   const month=map.month==null?period(ym):period(at('month'),false,at('year'));
   if(!month){reject('Período no válido. Use AAAA-MM.');continue}
-  const service=clean(at('service')),site=canonicalSites.get(norm(at('site')))||clean(at('site'))||siteFor(code,name)||'Sin sede';
+  const service=clean(at('service')),site=canonicalSites.get(norm(at('site')))||clean(at('site'))||item.homologations?.get(code||name)||siteFor(code,name)||'Sin sede';
   if([code,name,service,site,clean(at('category'))].some(s=>s.length>160)){reject('Etiqueta demasiado extensa. Revise las columnas.');continue}
+  const ref=seedCatalog.get(code);
   const base={month,code:code||name,name:name||code,site,type:mapType(at('type'))};
+  if(ref&&map.type==null)base.type=ref.group;
+  if(ref&&((name&&norm(ref.name)!==norm(name))||norm(site)!==norm(ref.site)||ref.group!==base.type))mismatch.add(code);
+  if(site==='Sin sede')unknown.set(base.code,base.name);
+  if([code,name,site,service,at('category'),at('account'),at('detail')].some(v=>/^[=+@]/.test(clean(v)))){reject('La etiqueta comienza con un carácter de fórmula. Use texto simple.');continue}
   if(service)base.service=service;
   if(clean(at('account')))base.account=clean(at('account')).slice(0,100);
   if(clean(at('detail')))base.detail=clean(at('detail')).slice(0,160);
@@ -225,6 +271,10 @@ function analyze(item,siteFor){
    unitsSeen.add(unitkey);base.units=u/100;
   }
   const signature=JSON.stringify([unitkey,values,base.units,base.type,base.account]);
+  const t=trace.get(month)||{from:line,to:line,accepted:0,negative:0,repeated:0,cents:0};
+  t.to=line;t.accepted++;t.cents+=values.reduce((a,[,c])=>a+c,0);
+  t.negative+=values.filter(([,c])=>c<0).length;
+  if(seen.has(signature))t.repeated++;trace.set(month,t);
   if(seen.has(signature))repeated++;
   seen.add(signature);
   accepted++;months.add(month);
@@ -239,7 +289,11 @@ function analyze(item,siteFor){
  }
  const mixed=[...totals].some(k=>details.has(k));
  let reason=unitConflict?'La producción se repite por centro, mes y servicio. Registre las unidades una sola vez.':mixed?'Se mezclan totales y conceptos para el mismo centro, mes y servicio.':!Number.isSafeInteger(cents)?'El total excede el rango numérico.':!accepted?'Sin filas válidas. Ajuste la correspondencia o corrija el archivo.':'';
- return {accepted,rejected,negative,cents,repeated,reason,months:[...months].sort(),messages,rows};
+ if(!reason&&item.sourceMonth){
+   const expected=audit().find(c=>c[0]===item.sourceMonth);
+   if(expected&&(cents!==expected[2]||accepted!==expected[1]))reason='El total o las filas no coinciden con el libro institucional de '+item.sourceMonth+'. Revise el mapa de columnas.'
+  }
+ return {accepted,rejected,negative,cents,repeated,reason,months:[...months].sort(),messages,rows,trace,unknown,mismatch};
 }
 
 const templates=[
@@ -288,7 +342,7 @@ function coverage(current,icon){
   '</section>';
 }
 function render(container,ctx){
- const items=[];
+ const items=[],homologations=new Map();
  const currentBase=monthly(ctx.rows),selectedMonths=new Set();
  let loading=false,saving=false,selection=0,operation='append',batchId=0,approved=null;
  const icon=n=>ctx.icon(n);
@@ -303,7 +357,7 @@ function render(container,ctx){
   '<input type="file" multiple hidden accept=".xlsx,.xls,.csv,.txt,.tsv" aria-label="Seleccionar archivos de costos">',
   '<small>Puede seleccionar varios meses a la vez. Extraiga los archivos ZIP o RAR antes de cargarlos.</small>',
   '</section><section class="panel imp-help"><h2>Plantillas de costos de la E.S.E.</h2>',
-  '<p>Use los libros mensuales de Índigo o descargue el formato y reemplace los datos de ejemplo.</p>',
+  '<p>Abra el detalle mensual de Índigo sin cambiar sus columnas. También puede sustituir los datos de ejemplo de una plantilla.</p><details><summary>Qué exportar desde Índigo</summary><p>El detalle de costos identifica el código y nombre del centro, tipo de centro y de detalle, número y nombre de cuenta y valor. Las dos columnas de tercero se omiten. Si el reporte no trae el período, use el nombre del mes y año del archivo o asigne el mes en la vista previa.</p><p>El informe con distribución primaria, secundaria, costo total y facturado se puede contrastar y exportar por hoja. Se mantiene fuera de los movimientos mensuales y de las ventas netas. Conserve el original para cotejar su huella en Control de datos.</p></details>',
   '<div class="imp-buttons"><button class="btn" data-imp="xlsx">'+icon('download')+' Excel</button><button class="btn" data-imp="csv">'+icon('download')+' CSV</button></div>',
   '<details><summary>Ver columnas y formatos</summary><p>Se necesitan el mes, el centro y el valor en pesos. También se admite una columna por componente del costo. El mes se puede indicar en cada fila, en el nombre del archivo u hoja, o durante la revisión.</p>',
   '<p>Incluya todas las sedes y áreas de cada mes. Si corrige un período, se sustituye todo ese mes de la entidad.</p><p>Use AAAA-MM, fechas de Excel o mes y año separados. En planos se reconocen punto y coma, coma, barra vertical o tabulación. Se admiten importes negativos. Registre las unidades producidas una sola vez por mes, sede, centro y servicio.</p>',
@@ -326,7 +380,7 @@ function render(container,ctx){
    '<div class="imp-grid">'+mapKeys.map(key=>updateChoice(key,key==='amount'&&!long?'Total de control (opcional)':fields[key][0],options,item.map[key]??'')).join('')+'</div>'+
    '<p>Las columnas sin asignar se descartan.'+(item.omitted?' Se excluyeron '+item.omitted+' columnas sin título o protegidas.':'')+' Para fijar el mes manualmente, omita la columna de período.</p></details></div>';
  }
- const recalc=item=>{if(!item.error&&!item.annual)item.result=analyze(item,ctx.siteFor)};
+ const recalc=item=>{if(!item.error&&!item.annual&&!item.control)item.result=analyze(item,ctx.siteFor)};
  async function load(files){
   if(!files.length||loading||saving)return;
   const currentId=++batchId;
@@ -343,7 +397,7 @@ function render(container,ctx){
    try{
     const parts=await readSource(file);
     if(currentId!==batchId||!root.isConnected)return;
-    parts.forEach(item=>{recalc(item);items.push(item)});
+    parts.forEach(item=>{item.homologations=homologations;recalc(item);items.push(item)});
    }catch(e){items.push({file:file.name,error:e.message,enabled:false})}
   }
   loading=false;find('[data-imp="browse"]').disabled=false;
@@ -378,6 +432,18 @@ function render(container,ctx){
    keys.forEach(k=>fingerprints.add(k));
   }
   const input=monthly(all);
+  const sourceFiles=new Map();
+  let reclassified=false;
+  for(const item of active){
+    if(!item.digest||!item.result?.months?.length||item.map.month!=null)continue;
+    const key=item.digest+'|'+item.ordinal;
+    if(sourceFiles.has(key)&&sourceFiles.get(key)!==item.result.months[0])reclassified=true;
+    sourceFiles.set(key,item.result.months[0]);
+    for(const old of window.CaimiStore?.traces?.()||[]){
+     if(operation==='replace'||old.month===item.result.months[0])continue;
+     if((old.trace||[]).some(t=>t.digest===item.digest&&t.ordinal===item.ordinal&&t.fixed))reclassified=true
+    }
+  }
   const months=input.months.filter(affects),existing=input.months.filter(m=>known.has(m));
   const skipped=input.months.filter(m=>!affects(m));
   const removed=operation==='replace'?currentBase.months.filter(m=>!input.index.has(m)):[];
@@ -399,6 +465,7 @@ function render(container,ctx){
    operation==='append'&&!months.length?'Todos los meses de la selección ya están en la base. Para sustituir alguno, elija Corregir meses.':
    operation==='update'&&!existing.length?'Ningún mes de la selección está en la base. Elija Agregar meses nuevos.':
    operation==='update'&&!months.length?'Marque los meses completos que desea corregir en la tabla.':
+   reclassified?'La misma hoja figura con dos meses distintos. Revise el archivo original y los períodos antes de confirmar.':
    overlap?'Hay meses, centros, conceptos y cuentas repetidos entre archivos. Desmarque la copia o consolide las filas en una sola hoja.':
    repeatedUnits?'Las unidades producidas se repiten en varias hojas. Indique el volumen una sola vez por mes, sede, centro y servicio.':
    [...totals].some(k=>details.has(k))?'Se detectó una hoja de totales y otra de detalle para el mismo período y servicio. Cargue una sola fuente.':
@@ -431,14 +498,22 @@ function render(container,ctx){
  }
  function itemStatus(item){
   const a=item.result;
+  if(item.control)return 'Distribución · Solo contraste';
   if(item.error||item.annual)return item.annual?'Acumulado excluido':'No disponible';
   return a.reason?'Revisar':number(a.accepted)+' válidas'+(a.rejected?' · '+number(a.rejected)+' omitidas':'');
  }
+ function homologate(a){
+  if(!a.unknown?.size&&!homologations.size)return '';
+  const codes=[...new Set([...a.unknown.keys(),...homologations.keys()])].sort();
+  const labels=[...new Set([...seedCatalog.values()].map(c=>c.site).concat(ctx.rows.map(r=>r.site)))].filter(s=>s!=='Sin sede').sort((a,b)=>a.localeCompare(b,'es'));
+  return '<details class="imp-map"><summary>Asignar centros sin sede · '+a.unknown.size+' pendientes</summary><p>La asignación se aplica al mismo código en todas las hojas de esta carga que no tengan una sede explícita. Confirme la equivalencia con el maestro de centros antes de guardar. Se conservará en los movimientos guardados.</p><div class="imp-grid">'+codes.slice(0,250).map(c=>'<label>'+esc(c)+' '+esc(a.unknown.get(c)||'')+'<select data-mapcode="'+esc(c)+'">'+opts([['','Sin sede'],...labels.map(l=>[l,l])],homologations.get(c))+'</select></label>').join('')+'</div>'+(codes.length>250?'<p>Para más de 250 códigos, use una columna Sede en el archivo.</p>':'')+'</details>';
+ }
  function preview(item){
+  if(item.control)return controlReview(item);
   if(item.error||item.annual)return '<p class="imp-alert">'+esc(item.error||'El título corresponde a un acumulado anual. Cargue solamente los meses de detalle para evitar duplicar costos.')+'</p>';
   const a=item.result;
   const top=a.reason?'<p class="imp-alert" role="alert">'+esc(a.reason)+'</p>':'';
-  return config(item)+top+
+  return sourceCard(item)+homologate(a)+config(item)+top+
    (a.messages.length?'<div class="imp-alert"><b>'+number(a.rejected)+(a.rejected===1?' fila omitida':' filas omitidas')+'</b> · '+(a.messages.length>6?'Primeras incidencias':'Incidencias')+'<br>'+a.messages.slice(0,6).map(esc).join('<br>')+'<br><button class="btn" data-imp="errors">Descargar incidencias de esta hoja</button></div>':'')+
    (a.rows.length?'<div class="imp-table" role="region" aria-label="Vista previa desplazable" tabindex="0"><table><caption>Vista previa · '+Math.min(a.rows.length,5)+' de '+number(a.rows.length)+(a.rows.length===1?' registro agrupado':' registros agrupados')+'</caption>'+
     '<thead><tr><th>Mes</th><th>Centro</th><th>Sede</th><th>Concepto</th><th>Cuenta</th><th>Valor COP</th></tr></thead><tbody>'+
@@ -449,15 +524,15 @@ function render(container,ctx){
   approved=null;
   if(!items.length){review.innerHTML='';return}
   selection=Math.max(0,Math.min(selection,items.length-1));
-  const current=items[selection],s=summary(),ignored=items.filter(item=>item.error||item.annual).length;
+  const current=items[selection],s=summary(),ignored=items.filter(item=>item.error||item.annual||item.control).length;
   const checked=find('.imp-columns')?.open;
   const prevScroll=find('.imp-list')?.scrollTop;
   const oldPlan=find('.imp-plan'),planTop=oldPlan?.scrollTop,planLeft=oldPlan?.scrollLeft;
   const alert=s.reason?'<p class="imp-alert" role="alert">'+esc(s.reason)+'</p>':'';
   review.innerHTML=[
    '<section class="panel imp-sources"><div class="imp-head"><h2>Revisar archivos y hojas</h2><button class="btn" data-imp="cancel">Cancelar carga</button></div>',
-   '<p>Hojas seleccionadas · '+s.active.length+' de '+items.length+(ignored?' · Excluidas por acumulado o error · '+ignored:'')+'. Seleccione el nombre para revisar una hoja.</p>',
-   '<div class="imp-list">'+items.map((item,i)=>'<div class="imp-entry '+(i===selection?'active':'')+'"><input type="checkbox" data-toggle="'+i+'" aria-label="Incluir '+caption(item)+'"'+(item.enabled?' checked':'')+(item.error||item.annual?' disabled':'')+'>'+
+   '<p>Hojas seleccionadas · '+s.active.length+' de '+items.length+(ignored?' · Solo contraste, acumulados o errores · '+ignored:'')+'. Seleccione el nombre para revisar una hoja.</p>',
+   '<div class="imp-list">'+items.map((item,i)=>'<div class="imp-entry '+(i===selection?'active':'')+'"><input type="checkbox" data-toggle="'+i+'" aria-label="Incluir '+caption(item)+'"'+(item.enabled?' checked':'')+(item.error||item.annual||item.control?' disabled':'')+'>'+
     '<button data-open="'+i+'" aria-pressed="'+(i===selection)+'"><strong>'+caption(item)+'</strong><span>'+itemStatus(item)+'</span></button><button class="imp-rm" data-remove="'+i+'" aria-label="Quitar '+caption(item)+'">×</button></div>').join('')+'</div>',
    '<h3>'+caption(current)+'</h3>',preview(current),'</section>',
    '<section class="panel imp-confirm"><h2>Aplicar al BI de costos</h2>',
@@ -483,7 +558,7 @@ function render(container,ctx){
   if(!s.reason)approved=s;
  }
  function cancel(){
-  batchId++;loading=false;items.length=0;approved=null;selection=0;
+  batchId++;loading=false;homologations.clear();items.length=0;approved=null;selection=0;
   selectedMonths.clear();operation='append';
   status.textContent='Carga cancelada. La base activa se conserva.';
   find('[data-imp="browse"]').disabled=false;
@@ -506,7 +581,8 @@ function render(container,ctx){
   notice.classList.remove('imp-alert');
   let done=false;
   try{
-   done=await ctx.commit(next,source,{operation,months});
+   const traces=Object.fromEntries(months.map(m=>[m,approved.active.flatMap(t=>t.result.trace.has(m)?[traceFor(t,m)]:[])]));
+   done=await ctx.commit(next,source,{operation,months,traces});
   }catch{
    // El controlador informa el motivo. La selección se conserva para volver a intentarlo.
   }finally{
@@ -534,6 +610,7 @@ function render(container,ctx){
    case 'browse':input.click();break;
    case 'cancel':cancel();break;
    case 'xlsx':case 'csv':try{template(d.imp)}catch(err){status.textContent=err.message}break;
+   case 'control-xlsx':try{downloadControl(items[selection])}catch{status.textContent='No se pudo generar el contraste de la hoja.'}break;
    case 'errors':{
     const text=items[selection].result.messages.join('\r\n');
     const a=document.createElement('a'),url=URL.createObjectURL(new Blob(['\ufeff'+text],{type:'text/plain;charset=utf-8'}));
@@ -549,6 +626,10 @@ function render(container,ctx){
   if(d.ack!=null||d.replaceAck!=null){find('[data-imp="apply"]').disabled=!confirmed();return}
   let selector='';
   if(!d.month)selectedMonths.clear();
+  if(d.mapcode!=null){
+   if(el.value)homologations.set(d.mapcode,el.value);else homologations.delete(d.mapcode);
+   items.forEach(recalc);redraw();const box=find('.imp-map');if(box){box.open=true;[...box.querySelectorAll('select')].find(t=>t.dataset.mapcode===d.mapcode)?.focus({preventScroll:true})}return;
+  }
   if(d.month){
    if(el.checked)selectedMonths.add(d.month);else selectedMonths.delete(d.month);
    selector='[data-month="'+d.month+'"]';
@@ -567,5 +648,79 @@ function render(container,ctx){
  drop.addEventListener('dragleave',e=>{if(!drop.contains(e.relatedTarget))drop.classList.remove('over')});
  drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');load([...e.dataTransfer.files])});
 }
-window.Importar={render};
+function traceFor(item,m){
+ const a=item.result,s=a.trace.get(m),w=item.format==='wide';
+ const keys=Object.keys(item.map).filter(k=>item.map[k]!=null&&(w?k!=='category':!wide.includes(k)));
+ const columns=keys.map(k=>fields[k][0]+' '+(item.map[k]+1)).join(' · ');
+ return {...s,scheme:item.native?'Índigo · Detalle':w?'Componentes':'Movimientos',ext:item.ext.toUpperCase(),fixed:item.map.month==null,mode:item.mode,header:item.header,ordinal:item.ordinal,digest:item.digest,columns,omitted:item.omitted,rejected:a.rejected,unmapped:a.unknown.size,review:a.mismatch.size}
+}
+function saveAudit(name,parts){
+ if(!window.XLSX)throw Error('No se pudo abrir el lector de Excel.');
+ const wb=XLSX.utils.book_new();
+ for(const [title,data,amounts=[]] of parts){
+  const sheet=XLSX.utils.aoa_to_sheet(data);
+  sheet['!cols']=data[0].map((h,i)=>({wch:Math.min(76,Math.max(amounts.includes(i)?23:12,...data.slice(0,350).map(row=>String(row[i]??'').length))+3)}));
+  for(let i=1;i<data.length;i++)for(const j of amounts){
+   const c=sheet[XLSX.utils.encode_cell({r:i,c:j})];if(c?.t==='n')c.z='#,##0.00;[Red](#,##0.00);0.00'
+  }
+  if(data.length>1)sheet['!autofilter']={ref:sheet['!ref']};
+  XLSX.utils.book_append_sheet(wb,sheet,title)
+ }
+ XLSX.writeFile(wb,'ESE-CEO-'+name+'.xlsx',{compression:true})
+}
+function controlReview(t){
+ const {lines,invalid}=t.control;
+ const sums=[4,5,6,7,8].map(j=>lines.reduce((s,a)=>s+a[j],0));
+ const bad=lines.some(r=>r[8]!==0);
+ return `<div class="imp-trace"><b>Índigo · Costos distribuidos por centro</b><p>Esta hoja se revisa aparte porque incorpora distribución secundaria. La columna Facturado es un dato de gestión pendiente de conciliación. No alimenta ventas reconocidas ni sustituye los movimientos mensuales. Verifique el período del informe original.</p>
+ <div class="imp-metrics">${[['Centros',lines.length],['Primaria',money(sums[0]/100)],['Secundaria',money(sums[1]/100)],['Costo registrado',money(sums[2]/100)]].map(([k,v])=>`<div>${k}<b>${v}</b></div>`).join('')}</div>
+ <p class="${invalid||bad?'imp-alert':'imp-info'}">${invalid?invalid+' filas con centro repetido, sin código o con importes inválidos. Revisión parcial. ':''}${lines.filter(r=>r[8]!==0).length} centros con diferencia entre el costo informado y la suma de distribuciones. Diferencia neta de ${money(sums[4]/100)}. ${lines.filter(r=>r[7]===null).length} sin dato de facturado. Las celdas vacías se conservan. Solo se cuentan filas de tipo operativo o administrativo.</p>
+ <p>Hoja ${t.ordinal} · ${image(t.digest)} · <a href="#resultados">Abrir ventas y resultados</a></p>
+ <button class="btn" data-imp="control-xlsx" ${lines.length?'':'disabled'}>Exportar contraste de esta hoja</button></div>`
+}
+function downloadControl(t){
+ const hdr=['Fila','Código','Centro','Tipo','Primaria COP','Secundaria COP','Costo total COP','Facturado por validar COP','Diferencia de costos COP'];
+ saveAudit('Distribucion-hoja-'+t.ordinal,[['Control', [
+ ['Campo','Referencia'],['Hoja',t.ordinal],['Huella SHA-256',t.digest||'No disponible'],['Período','Confirmar corte, período y alcance con el informe de origen.'],['Alcance','Centro de costo operativo o administrativo. Las filas de totales se excluyen.'],['Incidencias excluidas',t.control.invalid],['Interpretación','El dato Facturado del módulo de costos requiere cotejo. No representa venta neta reconocida, recaudo ni utilidad contable.'],['Diferencia','Costo total informado menos primaria y secundaria.'] ]],['Centros',[hdr,...t.control.lines.map(row=>row.map((v,j)=>j<4||v==null?v:v/100))],[4,5,6,7,8]]])
+}
+function sourceCard(item){
+ const a=item.result,ref=item.sourceMonth?audit().find(c=>c[0]===item.sourceMonth):null;
+ const group=ref?'Índigo · Libro institucional identificado':item.native?'Índigo · Detalle de costos':'Importación de costos';
+ const unknown=a.unknown?.size||0,review=a.mismatch?.size||0;
+ return `<div class="imp-trace"><b>${group}</b><p>Hoja ${item.ordinal} · Encabezado en fila ${item.header} · ${number(item.omitted)} columnas sin título o protegidas. ${a.rows.length?'Total de filas válidas '+money(a.cents/100)+'.':''}</p>
+ ${ref?`<p>Período de origen ${item.sourceMonth} · ${number(ref[1])} movimientos · Control ${money(ref[2]/100)}.</p>`:''}
+ ${unknown||review?`<details><summary>Revisar equivalencias · ${unknown} centros sin sede y ${review} con nombre, ámbito o clase diferente</summary><p>${[...new Set([...a.unknown.keys(),...a.mismatch])].slice(0,30).map(esc).join(' · ')}. Los códigos sin sede se conservan como «Sin sede» hasta su homologación. Use la columna Sede o la equivalencia de esta carga.</p></details>`:''}
+ <details><summary>Verificar el archivo de origen</summary><p>Huella SHA-256 · ${esc(item.digest||'No disponible en este navegador')}</p><p>El original y su nombre permanecen fuera del registro. Al guardar, consulte la evidencia por mes en <a href="#control">Control de datos</a>.</p></details>
+ </div>`
+}
+let evidence=null;
+function traza(s){
+ if(!s?.rows?.length)return '';
+ const byMonth=monthly(s.rows),rows=[],summaries=[],heads=['Período','Origen','Guardado del lote','Tipo de hoja','Formato','Hoja n.º','Encabezado','Fila inicial','Fila final','Movimientos fuente','Ajustes negativos','Repeticiones aparentes','Aporte COP','Incidencias de la hoja','Columnas protegidas o vacías','Centros sin sede en hoja','Centros a revisar en hoja','Período fijo','Modo de importes','Mapa de columnas','Huella SHA-256'];
+ for(const m of byMonth.months.slice().reverse()){
+  const b=s.pack.get(m),ref=audit().find(c=>c[0]===m),x=byMonth.index.get(m);
+  const src=b?'Carga local':'Serie ESE',date=fmtDate(b?.stamp);
+  const docs=b?b.trace:ref?[{scheme:'Índigo · Detalle',ext:'XLSX',ordinal:1,header:1,from:2,to:ref[1]+1,accepted:ref[1],negative:ref[7],cents:ref[2],digest:seedDigests[m],columns:'Código 1 · Nombre 2 · Tipo 3 · Componente 4 · Cuenta 5 · Detalle 6 · Valor 9',fixed:true,mode:'auto',omitted:2,rejected:0}]:null;
+  const sums=docs?.reduce((a,t)=>a+t.cents,0);
+  const ok=sums===x.cents;
+  const movements=docs?.reduce((a,t)=>a+t.accepted,0),cnt=docs?.filter(t=>t.digest).length||0;
+  summaries.push([m,src,date,x.centers.size,x.count,x.cents/100,movements??'ND',sums==null?'ND':sums/100,sums==null?'Sin soporte previo':ok?'Coincide':'Revisar',cnt]);
+  for(const t of docs||[])rows.push([m,src,date,t.scheme,t.ext,t.ordinal,t.header,t.from,t.to,t.accepted,t.negative,t.repeated??'ND',t.cents/100,t.rejected,t.omitted,t.unmapped??'ND',t.review??'ND',t.fixed?'Sí':'No',t.mode,t.columns,t.digest||'No disponible'])
+ }
+ const hist=s.meta.log.map(x=>[fmtDate(x.stamp),({append:'Agregar',update:'Corregir',replace:'Reemplazar',undo:'Deshacer'})[x.op],x.months.join(', '),x.before/100,x.after/100,(x.after-x.before)/100]);
+ evidence=[['Resumen',[['Mes','Origen','Fecha de guardado','Centros','Filas agrupadas','Costo activo COP','Movimientos fuente','Soporte COP','Cotejo','Hojas con huella'],...summaries],[5,7]],['Soportes',[heads,...rows],[12]],['Cambios',[['Fecha','Operación','Meses afectados','Base anterior COP','Base posterior COP','Variación COP'],...hist],[3,4,5]],['Lectura',[['Control','Criterio'],['Alcance','Base completa, sin filtros. Una fila por mes y hoja de origen en Soportes.'],['Huella','SHA-256 del archivo completo. Compare con el original intacto. La huella no certifica el contenido.'],['Centros y filas','Se informa el rango de filas con movimientos aceptados, que puede incluir filas intermedias omitidas o de otros meses.'],['Controles por hoja','Las incidencias, columnas protegidas y revisión de equivalencias son de la hoja completa. No las sume entre períodos.'],['Importes','Los costos se agrupan en centavos. El cuadro Cambios conserva hasta 12 operaciones anteriores.'],['Histórico','Las cargas de versiones anteriores sin trazabilidad no se atribuyen a un archivo. ND indica dato no disponible.'],['Repeticiones','Señalan coincidencias en campos analíticos que requieren revisión. No implican duplicación del movimiento de origen.'],['Respaldo','Este control acompaña la copia completa CSV. Para migrar datos, importe esa copia, conserve los originales y archive este libro por separado.']]]];
+ const support=summaries.filter(x=>x[8]==='Coincide').length;
+ return `<section class="panel imp-audit"><div class="imp-head"><h2>Trazabilidad de Índigo</h2><button type="button" class="btn" data-imp-proof>Descargar control en Excel</button></div>
+ <p>${support} de ${summaries.length} meses con importes iguales a la suma de sus soportes. Los períodos cargados con versiones anteriores pueden carecer de huella.</p>
+ <details><summary>Revisar archivos por período</summary><p>La huella SHA-256 identifica el archivo exacto. Consérvelo junto con el Excel de control y el CSV de respaldo. El nombre del archivo y los datos de terceros no se guardan.</p>
+ <div class="tbl5" tabindex="0" role="region" aria-label="Soportes por mes"><table><thead><tr><th>Mes</th><th>Origen</th><th>Hoja</th><th>Movimientos</th><th>Aporte COP</th><th>SHA-256</th></tr></thead><tbody>
+ ${rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${esc(r[5])}</td><td>${number(r[9])}</td><td>${money(r[12])}</td><td><details><summary>${image(r[20])}</summary><code>${esc(r[20])}</code></details></td></tr>`).join('')}</tbody></table></div></details><div role="status"></div></section>`
+}
+document.addEventListener('click',e=>{
+ const btn=e.target.closest('[data-imp-proof]');if(!btn||!evidence)return;
+ try{saveAudit('Trazabilidad-costos',evidence)}
+ catch{btn.closest('.imp-audit').querySelector('[role=status]').textContent='No se pudo exportar el control a Excel. Vuelva a abrir la sección y reintente.'}
+});
+window.Importar={render,traza};
 })();
+

@@ -154,6 +154,7 @@ async function parse(file){
  const ext=file.name.split('.').pop().toLowerCase();
  if(!['xlsx','xls','csv','txt','tsv'].includes(ext))throw warn('Usa Excel, CSV, TSV o TXT.');
  const bytes=await file.arrayBuffer();
+ const digest=globalThis.crypto?.subtle?Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join(''):'';
  let pairs;
  try{pairs=(['xlsx','xls'].includes(ext)?excel(bytes):plain(bytes)).filter(([,r])=>r.some(v=>String(v).trim()))}
  catch(e){throw e?.sales?e:warn('No se pudo abrir el archivo. Revisa el formato o usa la plantilla CSV.')}
@@ -167,7 +168,7 @@ async function parse(file){
   if(!validMonth(mes))fail('El mes debe ser texto en formato AAAA-MM.');
   if(!sede)fail('La sede falta, es ambigua o no aparece en la lista de costos de la entidad.');
   if(c===null)fail('Escribe un importe en pesos sin separadores de miles y con máximo dos decimales. Usa cero solo si está confirmado.');
-  const item={mes,sede,c},k=key(item);
+  const item={mes,sede,c,digest,row:i,format:ext.toUpperCase()},k=key(item);
   if(seen.has(k))fail('La combinación de mes y sede se repite en la fila '+seen.get(k)+'. Consolida los ajustes en una sola fila.');
   seen.set(k,i);rows.push(item)
  }
@@ -190,6 +191,16 @@ function download(rows,isExcel,isBackup=false){
  const link=document.createElement('a'),url=URL.createObjectURL(blob);
  link.href=url;link.download='ESE-CEO-ventas-'+(isBackup?'copia-completa':'plantilla')+(isExcel?'.xlsx':'.csv');
  document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),3500)
+}
+function evidence(rows){
+ const header=[...HEAD,'Cotejo de costos','Guardado local','Formato','Fila de origen','SHA-256 del archivo de origen'];
+ const {keys}=catalog();
+ const data=rows.map(r=>[r.mes,r.sede,r.c/100,keys.has(key(r))?'Con costo registrado':'Sin costo coincidente',r.stamp?new Date(r.stamp).toLocaleString('es-CO'):'Sin dato',r.format||'Sin dato',r.row||'Sin dato',r.digest||'Sin huella']);
+ const wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet([header,...data]);
+ ws['!cols']=[14,32,34,31,30,16,18,70].map(wch=>({wch}));ws['!autofilter']={ref:ws['!ref']};
+ for(let i=2;i<=rows.length+1;i++)ws['C'+i].z='#,##0.00;[Red](#,##0.00);0.00';
+ XLSX.utils.book_append_sheet(wb,ws,'Ventas reconocidas');
+ XLSX.writeFile(wb,'ESE-CEO-Trazabilidad-ventas.xlsx',{compression:true})
 }
 function render(){
  return `<section class="panel vese" aria-label="Ventas reconocidas por mes y sede" data-vese>
@@ -219,7 +230,7 @@ function bind(container){
   </details></div>
   <p class="vese-rule">Carga solo ventas reconocidas de gestión. Excluye facturación bruta, recaudos y datos individuales. No repartas la cápita entre sedes sin soporte.</p>
   <div class="vese-manage"><div><strong>${stored.length} ${stored.length===1?'registro guardado':'registros guardados'}</strong><p>${stored.length?'Meses · '+new Set(stored.map(r=>r.mes)).size+'  /  Sedes y ámbitos · '+new Set(stored.map(r=>r.sede)).size+'  /  Sin costo del mismo mes · '+unmatched:'La información se mantiene en este perfil del navegador.'}</p></div>
-  ${stored.length?`<div class="fit">${btn('backup','Copia de ventas CSV')}${current.undo?btn('undo','Deshacer carga'):''}${btn('clear','Borrar ventas')}</div>`:''}</div>
+  ${stored.length?`<div class="fit">${btn('backup','Copia de ventas CSV')}${btn('proof','Trazabilidad Excel')}${current.undo?btn('undo','Deshacer carga'):''}${btn('clear','Borrar ventas')}</div>`:''}</div>
   <div data-v-plan></div>`;
   plan();
  }
@@ -234,7 +245,7 @@ function bind(container){
    target.innerHTML=`<h3>${view==='clear'?'Borrado de ventas':'Deshacer el último guardado de ventas'}</h3><p>Se conservan intactos los costos. Descarga una copia de ventas antes de continuar.</p><label class="vese-ack"><input type="checkbox" data-v-ack>${label}</label>${actions}`;return
   }
   const {input,adds,edits,same,missing,before}=preview;
-  target.innerHTML=`<h3>Vista previa de ventas</h3><p>Filas revisadas · ${input.length}  /  Nuevas · ${adds}  /  Con cambio · ${edits}  /  Idénticas · ${same}</p>
+  target.innerHTML=`<h3>Vista previa de ventas</h3><p>El Excel de trazabilidad conservará el formato, la fila y la huella del origen de cada importe que cambie. La copia CSV sirve para recuperar los valores.</p><p>Filas revisadas · ${input.length}  /  Nuevas · ${adds}  /  Con cambio · ${edits}  /  Idénticas · ${same}</p>
   ${missing?`<p class="vese-alert">${missing} sin costo en la misma sede y mes. El costo ausente queda pendiente de validar.</p>`:''}
   <div data-v-table></div>
   ${!edits&&!adds?`<p>Estos importes ya están guardados. No hay cambios que aplicar.</p><div class="fit">${btn('cancel','Cerrar vista previa')}</div>`:`
@@ -272,7 +283,7 @@ function bind(container){
     const k=key(r),prev=before.get(k);
     if(!keys.has(k))missing++;
     if(!prev)adds++;else if(prev.c!==r.c)edits++;else same++;
-    updated.set(k,r)
+    if(!prev||prev.c!==r.c)updated.set(k,r)
    }
    preview={input,before,keys,adds,edits,same,missing,rows:verify([...updated.values()].sort(byPeriod))};
    page=0;view='preview';refresh();message('');
@@ -289,7 +300,9 @@ function bind(container){
     const {sites}=catalog();
     if(preview.input.some(r=>sites.get(norm(r.sede))!==r.sede))throw warn('La lista de sedes cambió. Revisa el archivo y vuelve a cargarlo.')
    }
-   await write(current.rev,preview?.rows,op);
+   const stamp=Date.now();
+   const rows=preview?.rows.map(r=>preview.before.get(key(r))===r?r:{...r,stamp});
+   await write(current.rev,rows,op);
    notice=op==='save'?'Se guardaron las ventas revisadas.':op==='undo'?'Se revirtió la última carga de ventas.':'Se borraron los registros de ventas.';
    message(notice);changed();
    if(root.isConnected)await setup()
@@ -310,6 +323,7 @@ function bind(container){
    if(op==='file')return box.querySelector('[data-v-input]').click();
    if(op==='xlsx'||op==='csv')return download([],op==='xlsx');
    if(op==='backup')return download(current.rows,false,true);
+   if(op==='proof')return evidence(current.rows);
    if(op==='prev'||op==='next'){page+=op==='prev'?-1:1;table();box.querySelector('[data-v-table] [tabindex]').focus({preventScroll:true});return}
    if(op==='apply')return void commit();
    if(['clear','undo','cancel'].includes(op)){

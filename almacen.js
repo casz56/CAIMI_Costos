@@ -7,7 +7,8 @@
  const assert=(ok,code='integrity')=>{if(!ok)throw failure(code)};
  const fields=['code','name','site','type','category','account','detail','service'];
  const fresh=()=>({rev:'',seed:BASE.months.slice(),local:[],log:[],undo:false});
- let db,channel;
+ let db,channel,currentTrace=[];
+ function remember(s){currentTrace=Array.from(s.pack.values(),b=>({month:b.month,trace:b.trace||[]}));return s}
  function connect(){
   if(db)return Promise.resolve(db);
   return new Promise((done,fail)=>{
@@ -55,6 +56,15 @@
    for(const m of meta.local){
     const block=pack.get(m);
     assert(validMonth(m)&&block&&block.month===m&&block.rows?.length>0&&sum(block.rows)===block.cents&&block.rows.length===block.count&&Number.isFinite(block.stamp));
+    if(block.trace!=null){
+     assert(Array.isArray(block.trace)&&block.trace.length>0);
+     let cents=0;
+     for(const t of block.trace){
+      assert(typeof t.digest==='string'&&(!t.digest||/^[0-9a-f]{64}$/.test(t.digest))&&Number.isSafeInteger(t.ordinal)&&t.ordinal>0&&Number.isSafeInteger(t.cents)&&Number.isSafeInteger(t.accepted)&&t.accepted>0);
+      cents+=t.cents;assert(Number.isSafeInteger(cents))
+     }
+     assert(cents===block.cents)
+    }
     for(const r of block.rows){assert(r.month===m);rows.push(normalize(r))}
    }
   }
@@ -70,7 +80,7 @@
     const pack=new Map(records.result.map(b=>[b.month,b]));
     assert(pack.size===records.result.length);
     if(pack.size)assert(head.result?.log?.length);
-    done(assemble(head.result||fresh(),pack,seed))
+    done(remember(assemble(head.result||fresh(),pack,seed)))
    }catch(e){fail(e)}}
   })
  }
@@ -111,7 +121,7 @@
    tx.onabort=()=>fail(reason||tx.error||failure('aborted'));
    tx.oncomplete=()=>{
     try{channel?.postMessage({rev})}catch{}
-    done(result)
+    done(remember(result))
    };
    (u||q).onsuccess=()=>{
     try{
@@ -132,7 +142,7 @@
       activeSeed=replace?[]:old.seed.filter(m=>!changed.has(m));touched=changed;
       const blocks=[];
       for(const m of changed)if(pack.has(m)){blocks.push(pack.get(m));pack.delete(m)}
-      for(const [month,a] of parts)pack.set(month,{month,rows:a,count:a.length,cents:sum(a),stamp});
+      for(const [month,a] of parts)pack.set(month,{month,rows:a,count:a.length,cents:sum(a),stamp,...(info.traces?.[month]?{trace:info.traces[month]}:{})});
       recovery.put({rev,changed:[...changed],seed:old.seed,blocks},'last')
      }
      const meta={rev,seed:activeSeed,local:[...pack.keys()].sort(),undo:!undo,log:[]};
@@ -149,5 +159,5 @@
  function watch(onChange){
   try{channel=new BroadcastChannel(DB);channel.onmessage=()=>onChange()}catch{}
  }
- window.CaimiStore={read,save,version,watch,normalize}
+ window.CaimiStore={read,save,version,watch,normalize,traces:()=>currentTrace}
 })();
