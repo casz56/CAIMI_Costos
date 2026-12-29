@@ -20,7 +20,7 @@ const routes=[
 'El uso general observado en 134 primeras consultas fue de 41 días de control. Solo se observaron índices en mayo y junio. Recalcular con los casos que tengan orden de egreso.'],
 ['Cardiorrenal','Estudiar una agenda de Medicina interna','329 · Por habilitar en CAIMI','1.905','adultos con dos o más familias principales','439','con Interna o Familiar','179','con AH o AU por cualquier causa',
 'El portafolio ubica el ECG programado en Canaima. Conciliar los 1.643 ECG de ámbito 1 del CAIMI antes de proyectar otra agenda. Coordinar el control de hipertensión, diabetes y enfermedad renal con Canaima. Estudiar una extensión presencial si persisten esperas documentadas y mejora el acceso neto de la red.',
-'Las 2.997 consultas de Interna se registraron en Canaima. Al incluir diagnósticos relacionados, el grupo de dos o más familias pasa de 1.905 a 5.763 documentos. Verificar estadio y seguimiento por EPS.',
+'La matriz de 2026 ubica Medicina Interna en Canaima, donde se registraron las 2.997 consultas. Al incluir diagnósticos relacionados, el grupo de dos o más familias pasa de 1.905 a 5.763 documentos. Verificar estadio y seguimiento por EPS.',
 '890266 · Primera vez / 890366 · Control','No desplazar capacidad de Canaima. Verificar REPS local, profesional, soporte diagnóstico y retorno. El catálogo comercial por sí solo no habilita esta actividad.',
 'En Canaima se observaron 113 días de control por 690 primeras. Transferir esa frecuencia a 20 primeras supondría 23,28 actos. El análisis económico independiente está en la página 5 del portafolio.'],
 ['Cirugía y ortopedia','Evaluar el control especializado antes de invertir en sala','Estudio de factibilidad','112','gestiones con mención de fractura','815','consultas K40 o K42 en la red','25','gestiones con mención de apendicitis',
@@ -32,7 +32,7 @@ const routes=[
 'Acordar continuidad local de casos estabilizados por indicación del receptor. Registrar plan de egreso, responsable, control local y confirmación de cupo externo liberado. Reservar el acto de alta complejidad al prestador habilitado.',
 'El CAIMI presentó 4,860 consultas con trazador por mil tras ajuste por edad y sexo frente a 3,999 en la red. El intervalo del 95 % de la diferencia va de −0,384 a 2,105 e incluye cero.',
 'Oncología · Cardiorrenal · Materno infantil','En el HUHMP figuran quimioterapia, radioterapia, hemodiálisis, hemodinamia y cuidados intensivos. REPS no informa convenio, disponibilidad ni aceptación inmediata.',
-'De 1.495 gestiones de urgencias, 1.092 fueron aceptadas y solo 32 tienen contenido en el campo de retorno. Sin cierre documentado no se puede afirmar cuántas atenciones se evitaron.']
+'En el corte previo de 1.495 gestiones, 32 registran contenido en el campo de retorno. En el consolidado ampliado, 159 de las 266 filas CAIMI al Moncaleano corresponden a Medicina Interna o Pediatría. Verificar la orden y el retorno.']
 ];
 const courses=['Primera infancia · 0–5','Infancia · 6–11','Adolescencia · 12–17','Juventud · 18–28','Adultez · 29–59','Vejez · 60+'];
 const bar=(n,maximum)=>n==null?'—':'<div class="rd-scale"><strong>'+fm(n)+'</strong><i><span style="width:'+((n*100/maximum)||0).toFixed(2)+'%"></span></i></div>';
@@ -49,7 +49,7 @@ function mount(root,bi=false){
  html=`<div class="rd-intro"><b>Decisión propuesta</b> · Ampliar el seguimiento materno y pediátrico que la red ya presta. Evaluar una tercera agenda con Canaima. Exigir demanda adicional, capacidad y reconocimiento por EPS antes de abrir cupos.</div>${tabs('route',routes.map(x=>x[0]),route)}
  <div class="rd-h"><h3>${a[1]}</h3><span>${a[2]}</span></div>${kpis([[a[3],a[4]],[a[5],a[6]],[a[7],a[8]]])}
  <div class="rd-split"><div><h4>Servicio propuesto</h4><p>${a[9]}</p><h4>${a[11]}</h4><p>${a[12]}</p></div><div><h4>Qué sustenta la decisión</h4><p>${a[10]}</p><p>${a[13]}</p></div></div>
- <div class="rd-links"><button data-rd-page="1">Consultar episodios →</button><button data-rd-page="${route<2?4:2}">${route<2?'Ver costo y agenda':'Contrastar con REPS'} →</button></div><small>RIPS de enero a septiembre de 2026. Remisiones de julio de 2025 a junio de 2026. El escenario económico cubre las dos primeras rutas.</small>`;
+ <div class="rd-links"><button data-rd-page="1">Consultar episodios →</button><button data-rd-page="${route<2?4:2}">${route<2?'Ver costo y agenda':'Contrastar con REPS'} →</button></div><small>RIPS de enero a septiembre de 2026. Referencia de junio de 2025 al 25 de noviembre de 2026. El antecedente de julio de 2025 a junio de 2026 se estudia por separado. El escenario económico cubre las dos primeras rutas.</small>`;
  }
  if(page===1){
  const A=E[zone],v=A.total,dx=kind===0?A.traza:kind===1?A.cond:A.cie,me='e'+days;

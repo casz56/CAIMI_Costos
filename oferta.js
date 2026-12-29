@@ -15,7 +15,7 @@ const roll=(t,b)=>`<details><summary>${t}</summary>${b}</details>`;
 function mount(root,bi=false){
  let p=0,area='Toda la red',site='CAIMI',cat='Todos los estudios',rule='Todos los controles',query='';
  const q=s=>root.querySelector(s),names=['Sedes y horarios','Estudios y CUPS','ECG y ecografías','Rutas y programas','Validaciones y normas'];
- const ext=location.protocol.startsWith('http')?'?v='+(bi?'2.0':'13'):'';
+ const ext=location.protocol.startsWith('http')?'?v='+(bi?'2.1':'14'):'';
  root.innerHTML=`<section class="rd pf"><div class="rd-top"><div><div class="rd-tag">SUBGERENCIA TÉCNICO-CIENTÍFICA &nbsp; / &nbsp; 23 NOV 2026</div><h2>Portafolio institucional 2026</h2></div><div class="rd-links"><a href="oferta-2026.pdf${ext}" target="_blank" rel="noopener">Análisis PDF ↗</a><a href="oferta-2026.xlsx${ext}" download>Excel de contraste ↓</a></div></div><div class="rd-tabs" role="group" aria-label="Portafolio institucional">${names.map((t,n)=>`<button type="button" data-in-tab="${n}" aria-pressed="${!n}">${t}</button>`).join('')}</div><div class="rd-main"></div></section>`;
  const main=q('.rd-main');
  function territory(){
