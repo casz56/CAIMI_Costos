@@ -5,7 +5,7 @@ const fmt=(n,p=0)=>n.toLocaleString('es-CO',{minimumFractionDigits:p,maximumFrac
 const pct=(n,d)=>fmt(100*n/d,2)+' %';
 const names=['Trámites','Por especialidad','Talento y agenda','Destinos y CIE-10','Conciliación'];
 const base='referencia.';
-const href=(s,bi)=>base+s+(location.protocol==='file:'?'':'?v='+(bi?'2.1':'14'));
+const href=(s,bi)=>base+s+(location.protocol==='file:'?'':'?v='+(bi?'2.2':'15'));
 const caption=(h,t)=>'<section class="rf-box"><h3>'+h+'</h3><p>'+t+'</p></section>';
 const stats=arr=>'<div class="rf-stats">'+arr.map(([t,v,d])=>'<div><small>'+t+'</small><b>'+v+'</b><span>'+d+'</span></div>').join('')+'</div>';
 const table=(heads,rows)=>'<div class="rf-scroll" tabindex="0" role="region" aria-label="'+heads[0]+'"><table><thead><tr>'+heads.map(t=>'<th scope="col">'+t+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map((t,j)=>j?'<td>'+t+'</td>':'<th scope="row">'+t+'</th>').join('')+'</tr>').join('')+'</tbody></table></div>';
