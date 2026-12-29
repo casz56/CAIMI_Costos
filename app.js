@@ -368,8 +368,8 @@ function excel(){
  XLSX.writeFile(wb,'ESE-CEO-costos.xlsx',{compression:true})
 }
 function exportMenu(){
- if(page==='paquetes'){const a=document.createElement('a');a.href='paquetes.xlsx'+(location.protocol==='file:'?'':'?v=2.2');a.download='paquetes.xlsx';a.click();return}
- if(page==='referencia'){const a=document.createElement('a');a.href='referencia.xlsx'+(location.protocol==='file:'?'':'?v=2.2');a.download='referencia.xlsx';a.click();return}
+ if(page==='paquetes'){const a=document.createElement('a');a.href='paquetes.xlsx'+(location.protocol==='file:'?'':'?v=2.3');a.download='paquetes.xlsx';a.click();return}
+ if(page==='referencia'){const a=document.createElement('a');a.href='referencia.xlsx'+(location.protocol==='file:'?'':'?v=2.3');a.download='referencia.xlsx';a.click();return}
  if(['protocolos','inductores','historial'].includes(page))return window.TallerCEO.export('xlsx');
  if(page==='institucional'){const a=document.createElement('a');a.href='oferta-2026.xlsx';a.download='oferta-2026.xlsx';a.click();return}if(page==='red2027'){const a=document.createElement('a');a.href='ficha-actuarial.xlsx';a.download='ficha-actuarial.xlsx';a.click();return}if(page==='evento')return window.EventoESE.download();if(page==='costeo')return window.CosteoRapido.exportar();
  if(page==='resultados'){
@@ -394,7 +394,7 @@ function render(){
  filter();
  $('#export').disabled=!focusRows.length;$('#load').setAttribute('aria-current',page==='cargar'?'page':'false');
  $('#dialogContent').replaceChildren();holder.replaceChildren();
- if(['protocolos','institucional','red2027','referencia'].includes(page))holder.insertAdjacentHTML('afterbegin','<a class="pk-link" href="#paquetes"><b>Paquetes 2027 · Costos y precios</b><span>Parto, cirugías en red, madre y bebé y psicoterapia</span><b>Comparar 5 opciones →</b></a>');
+ if(['protocolos','institucional','red2027','referencia'].includes(page))holder.insertAdjacentHTML('afterbegin','<a class="pk-link" href="#paquetes"><b>Paquetes 2027 · Costos y precios</b><span>Qué incluye cada precio y cómo se compara en Neiva y Huila</span><b>Comparar 5 opciones →</b></a>');
  const ctx={page,rows:focusRows,source,commit,siteFor,toast,icon,esc,money,num,csv};
  if(page==='resultados'){
   if(typeof window.ResultadosESE?.render!=='function'){
@@ -429,8 +429,8 @@ function render(){
  }
  holder.innerHTML=({bi:overview,sedes:areaPage,centros:()=>ledger(true),cuentas:()=>ledger(false),series:trend,unitarios:unitsTable,control:quality,ayuda:help})[page]();
  if(page==='bi'||page==='ayuda')holder.insertAdjacentHTML('afterbegin','<div class="tl-links"><a href="#protocolos">Costear por protocolo →<span>Recursos, tiempos, capacidad y margen por servicio.</span></a><a href="#inductores">Distribuir una factura →<span>Directos y prorrateo de costos o gastos por centro.</span></a><a href="#historial">Historial y respaldo →<span>Abrir versiones y conservar las simulaciones.</span></a></div>');
- if(page==='bi')holder.insertAdjacentHTML('afterbegin','<a class="pk-link" href="#paquetes"><b>Paquetes 2027 · Costos y precios</b><span>Parto, cirugías en red, madre y bebé y psicoterapia</span><b>Comparar 5 opciones →</b></a>');
- if(page==='ayuda'||page==='control')holder.insertAdjacentHTML('afterbegin','<div class="tl-method"><a href="guia-costos.pdf?v=2.2" target="_blank" rel="noopener">Manual de la Oficina de Costos ↗</a><a href="#cargar">Cargar y validar Índigo</a><a href="#historial">Respaldar escenarios</a></div>');
+ if(page==='bi')holder.insertAdjacentHTML('afterbegin','<a class="pk-link" href="#paquetes"><b>Paquetes 2027 · Costos y precios</b><span>Qué incluye cada precio y cómo se compara en Neiva y Huila</span><b>Comparar 5 opciones →</b></a>');
+ if(page==='ayuda'||page==='control')holder.insertAdjacentHTML('afterbegin','<div class="tl-method"><a href="guia-costos.pdf?v=2.3" target="_blank" rel="noopener">Manual de la Oficina de Costos ↗</a><a href="#cargar">Cargar y validar Índigo</a><a href="#historial">Respaldar escenarios</a></div>');
  if($('#chart'))graph();
  if($('#ledger'))showLedger()
 }
